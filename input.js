@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.1 — input.js: keyboard, joystick, buttons */
+/* Kaiju Rampage 3D v1.1.1 — input.js: keyboard, joystick, buttons */
 "use strict";
 
 /* ============ INPUT ============ */
@@ -10,8 +10,8 @@ addEventListener('keydown',e=>{
   if(!G)return;
   if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause();
   if(G.state!=='playing')return;
-  if(e.key===' ')doStomp();
-  if(e.key==='k'||e.key==='K'||e.key==='l'||e.key==='L')doSpecial();
+  if(e.key===' ')doStomp(G.kaiju);
+  if(e.key==='k'||e.key==='K'||e.key==='l'||e.key==='L')doSpecial(G.kaiju);
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function bindHold(id,down,up){
@@ -22,8 +22,8 @@ function bindHold(id,down,up){
   el.addEventListener('pointerup',end);el.addEventListener('pointerleave',end);el.addEventListener('pointercancel',end);
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
-bindHold('btnStomp',()=>{if(G&&G.state==='playing')doStomp();});
-bindHold('btnRoar',()=>{if(G&&G.state==='playing')doSpecial();});
+bindHold('btnStomp',()=>{if(G&&G.state==='playing')doStomp(G.kaiju);});
+bindHold('btnRoar',()=>{if(G&&G.state==='playing')doSpecial(G.kaiju);});
 bindHold('btnBeam',()=>{beamHeld=true;},()=>{beamHeld=false;});
 (function(){
   const stick=document.getElementById('stick'),nub=document.getElementById('nub');

@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.1 — style.css */
+/* Kaiju Rampage 3D v1.1.1 — style.css */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#14102e;font-family:"Baloo 2","Comic Sans MS",ui-rounded,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
 button{font-family:inherit;cursor:pointer;min-height:44px}
@@ -31,7 +31,7 @@ h2{margin:18px 0 10px;font-size:clamp(19px,3.4vw,26px);color:#fff;text-shadow:0 
 kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inherit;font-weight:900;box-shadow:0 2px 0 #999}
 /* HUD */
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
-#topbar{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px}
+#topbar{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;flex-wrap:wrap}
 .hudbox{background:rgba(16,10,38,.72);border:2px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 12px;backdrop-filter:blur(3px)}
 #hpwrap{flex:0 1 300px}
 .barlabel{font-size:11px;font-weight:900;letter-spacing:.6px;display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
@@ -44,7 +44,7 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
 #scorebox .big{font-size:20px;color:#ffd23f;font-variant-numeric:tabular-nums}
 #scorebox .small{font-size:12px;color:#cfc4ff}
 .iconbtn{pointer-events:auto;width:48px;height:48px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(16,10,38,.78);color:#fff;font-size:20px;font-weight:900}
-#banner{position:absolute;top:18%;left:0;right:0;text-align:center;font-size:clamp(30px,7vw,58px);font-weight:900;color:#ffd23f;text-shadow:0 4px 0 #e65100,0 8px 22px rgba(0,0,0,.6);opacity:0;transform:scale(.7) rotate(-3deg);transition:all .25s;pointer-events:none}
+#banner{position:absolute;top:24%;left:0;right:0;text-align:center;font-size:clamp(30px,7vw,58px);font-weight:900;color:#ffd23f;text-shadow:0 4px 0 #e65100,0 8px 22px rgba(0,0,0,.6);opacity:0;transform:scale(.7) rotate(-3deg);transition:all .25s;pointer-events:none}
 #banner.show{opacity:1;transform:scale(1) rotate(-2deg)}
 #objective{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-size:12.5px;font-weight:800;background:rgba(16,10,38,.6);padding:4px 14px;border-radius:999px;color:#ffe9a8;white-space:nowrap}
 /* touch controls */
@@ -70,6 +70,40 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
 .stats div{text-align:center}
 .stats .v{font-size:26px;font-weight:900;color:#ffd23f}
 .stats .k{font-size:11px;font-weight:800;letter-spacing:1px;color:#b7a8e8}
+
+.card.mode .emoji{font-size:34px}
+.card.mode .desc{min-height:0}
+#battleBars{display:flex;gap:8px;flex-basis:100%;width:100%;min-width:0;justify-content:center;pointer-events:none}
+.kbar{flex:0 1 320px;min-width:0}
+.kbar .bar>i{background:linear-gradient(90deg,#ff8a65,#e53935)}
+#pieBox{margin-left:auto;display:flex;align-items:center;gap:7px;text-align:left;padding:5px 9px 6px}
+#pieCanvas{width:66px;height:66px;display:block;flex:none}
+#pieLegend{font-size:10.5px;font-weight:900;line-height:1.4;white-space:nowrap;color:#efe9ff}
+#timerPill{position:absolute;top:154px;left:50%;transform:translateX(-50%);font-size:25px;font-weight:900;letter-spacing:1px;background:rgba(16,10,38,.72);border:2px solid rgba(255,255,255,.35);padding:2px 18px;border-radius:999px;color:#fff;font-variant-numeric:tabular-nums;pointer-events:none}
+#timerPill.urgent{color:#ff5252;border-color:#ff5252;animation:tpulse .5s infinite alternate}
+@keyframes tpulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.09)}}
+.buffs{color:#ffe082;font-size:10.5px}
+#overStandings{margin:10px 0 2px;text-align:left}
+.srow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border-radius:12px;padding:7px 12px;margin:6px 0;font-weight:800;font-size:14px}
+.srow .who{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .pts{color:#ffd23f;font-size:17px;font-variant-numeric:tabular-nums}
+.srow .sub2{font-size:11px;color:#b7a8e8;font-weight:800}
+#overPie{width:132px;height:132px;display:block;margin:8px auto 2px}
+@media(max-width:640px){
+  #pieCanvas{width:56px;height:56px}
+  #pieLegend{font-size:11px}
+  #pieBox{min-width:78px;padding:4px 6px 5px}
+  .kbar{flex:1 1 0}
+  #timerPill{top:142px;font-size:21px}
+  .card.mode .emoji{font-size:27px}
+  #topbar #hpwrap{flex:1 1 108px;min-width:0}
+  #scorebox{padding:5px 8px}
+  #scorebox .big{font-size:16px}
+  #scorebox .small{font-size:10px}
+  .iconbtn{width:42px;height:42px;font-size:17px}
+  .bigbtn{padding:13px 24px;font-size:20px;white-space:nowrap}
+  .barlabel{font-size:10px}
+}
 @media(max-width:640px){
   .panel{padding-left:0;padding-right:0}
   .cards{gap:8px}

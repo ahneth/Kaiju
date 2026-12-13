@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.1 — utils.js: helpers */
+/* Kaiju Rampage 3D v1.1.1 — utils.js: helpers */
 "use strict";
 addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent='⚠️ '+(e.message||'error');});
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;

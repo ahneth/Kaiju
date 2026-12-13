@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.1 — audio.js: synthesized sound effects + music */
+/* Kaiju Rampage 3D v1.1.1 — audio.js: synthesized sound effects + music */
 "use strict";
 
 /* ============ AUDIO: all synthesized ============ */
@@ -64,6 +64,9 @@ const SFX={
   alarm(){for(let i=0;i<3;i++){tone(880,880,.16,'square',.07,i*.36);tone(659,659,.16,'square',.07,i*.36+.18);}},
   jet(){noise(1.6,.14,'bandpass',400,2600);},
   pop(){tone(rnd(500,900),1200,.09,'sine',.12);},
+  relic(){[784,988,1175,1568].forEach((f,i)=>tone(f,f,.22,'triangle',.2,i*.09));noise(.3,.08,'highpass',4000,8000);},
+  level(){[523,784,1047].forEach((f,i)=>tone(f,f*1.01,.2,'square',.1,i*.1));},
+  tick(){tone(1250,1250,.07,'square',.09);},
   win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,f,.32,'triangle',.22,i*.16));},
   lose(){[392,370,349,311].forEach((f,i)=>tone(f,f*.94,.5,'triangle',.22,i*.34));}
 };

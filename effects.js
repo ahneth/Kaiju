@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.1 — effects.js: particles, beams, explosions */
+/* Kaiju Rampage 3D v1.1.1 — effects.js: particles, beams, explosions */
 "use strict";
 
 /* ============ PARTICLES / FLOATERS / BEAMS ============ */
@@ -93,7 +93,7 @@ function updateFloaters(dt){
 /* beams: pooled cylinders */
 const beamGroup=new THREE.Group();scene.add(beamGroup);
 const beamMeshes=[];
-for(let i=0;i<12;i++){
+for(let i=0;i<64;i++){
   const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,12,1,true),
     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,
       blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
@@ -114,11 +114,12 @@ function setBeam(mesh,ax,ah,az,bx,bh,bz,radius,color,opacity){
   mesh.material.color.set(color);mesh.material.opacity=opacity;
   mesh.visible=true;
 }
-function renderBeams(beams,cfg,t){
+function renderBeams(beams,t){
   let idx=0;
   const flick=.78+Math.random()*.45;
   for(const bm of beams){
-    if(selKaiju==='ghidorah'){
+    const cfg=KAIJU[bm.kind||selKaiju];
+    if(bm.kind==='ghidorah'){
       // jagged lightning chain
       const segs=7;let px=bm.x1,ph=bm.h1,pz=bm.z1;
       for(let s=1;s<=segs&&idx<beamMeshes.length;s++){
@@ -139,14 +140,15 @@ function renderBeams(beams,cfg,t){
   }
   for(let i=idx;i<beamMeshes.length;i++)beamMeshes[i].visible=false;
   if(beams.length){
-    const b0=beams[0];
+    const b0=beams.find(b=>b.main&&b.kind===selKaiju)||beams.find(b=>b.main)||beams[0];
+    const cfg0=KAIJU[b0.kind||selKaiju];
     impactGlow.visible=true;
     impactGlow.position.set(b0.x2-WORLD.w/2,b0.h2,b0.z2-WORLD.h/2);
-    const s=150*(cfg.beamScale||1)*flick;impactGlow.scale.set(s,s,1);
-    impactGlow.material.color.set(cfg.beamColor);
+    const s=150*(cfg0.beamScale||1)*flick;impactGlow.scale.set(s,s,1);
+    impactGlow.material.color.set(cfg0.beamColor);
     impactLight.position.copy(impactGlow.position);
-    impactLight.color.set(cfg.beamColor);
-    impactLight.intensity=2600*(cfg.beamScale||1)*flick;
+    impactLight.color.set(cfg0.beamColor);
+    impactLight.intensity=2600*(cfg0.beamScale||1)*flick;
   }else{
     impactGlow.visible=false;impactLight.intensity=0;
   }

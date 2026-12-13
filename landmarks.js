@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.1 — landmarks.js: landmark models */
+/* Kaiju Rampage 3D v1.1.1 — landmarks.js: landmark models */
 "use strict";
 
 function beacon(parent,x,y,z,color){
@@ -192,7 +192,24 @@ function buildBuildingMesh(b){
   g.add(rubble);b.rubble=rubble;b.group=g;
   if(b.landmark){
     const sp=labelSprite(b.name);
-    sp.position.set(0,LM_LABEL_Y[b.type]||b.h+86,0);sp.visible=false;g.add(sp);b.label=sp;
+    const ly=LM_LABEL_Y[b.type]||b.h+86;
+    sp.position.set(0,ly,0);sp.visible=false;g.add(sp);b.label=sp;
+    /* floating HP bar (battle modes) under the name label */
+    const barG=new THREE.Group();barG.position.y=ly-42;barG.visible=false;
+    const bg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x1a1030,transparent:true,opacity:.78,depthWrite:false}));
+    bg.scale.set(170,17,1);barG.add(bg);
+    const fg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x69f0ae,transparent:true,opacity:.97,depthWrite:false}));
+    fg.scale.set(164,11,1);barG.add(fg);
+    const starC=document.createElement('canvas');starC.width=starC.height=96;
+    const sg2=starC.getContext('2d');sg2.font='72px sans-serif';sg2.textAlign='center';sg2.fillText('⭐',48,74);
+    const star=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(starC),transparent:true,depthWrite:false}));
+    star.scale.set(34,34,1);star.position.set(-104,0,0);barG.add(star);
+    g.add(barG);b.hpBar=barG;b.hpBarFg=fg;
+    /* respawn countdown shown over the rubble in battle modes */
+    const tc=document.createElement('canvas');tc.width=320;tc.height=96;
+    const tsp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(tc),transparent:true,depthWrite:false}));
+    tsp.scale.set(215,64,1);tsp.position.y=118;tsp.visible=false;g.add(tsp);
+    b.timerSp=tsp;b.timerCanvas=tc;b.timerShown=-1;
   }
   return g;
 }

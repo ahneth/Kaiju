@@ -8,10 +8,10 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"/>
-<link rel="manifest" href="manifest.webmanifest?v=1.0.1"/>
+<link rel="manifest" href="manifest.webmanifest?v=1.1.1"/>
 <meta name="theme-color" content="#1a1238"/>
 <title>Kaiju Rampage 3D — SD City Smash</title>
-<link rel="stylesheet" href="style.css?v=1.0.1"/>
+<link rel="stylesheet" href="style.css?v=1.1.1"/>
 </head>
 <body>
 <div id="gl"></div>
@@ -29,9 +29,15 @@
       <div class="big" id="scoretext">0</div>
       <div class="small" id="destext">🏙️ 0% smashed · Wave 1</div>
     </div>
+    <div class="hudbox hidden" id="pieBox">
+      <canvas id="pieCanvas" width="132" height="132"></canvas>
+      <div id="pieLegend"></div>
+    </div>
     <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">🔊</button>
     <button class="iconbtn" id="pauseBtn" aria-label="Pause">⏸</button>
+    <div id="battleBars" class="hidden"></div>
   </div>
+  <div id="timerPill" class="hidden">⏱ 3:00</div>
   <div id="objective">Smash 80% of the city to win — drag to look around!</div>
   <div id="banner"></div>
   <div id="stick"><div id="nub"></div></div>
@@ -45,14 +51,16 @@
 <div class="overlay" id="menu">
   <div class="panel">
     <h1>KAIJU RAMPAGE <span class="d3">3D!</span></h1>
-    <p class="sub">Pick a cute monster. Pick a city. SMASH IT ALL — now in 3D! 🦖💥</p>
-    <div class="ver">v1.0.1</div>
-    <h2>1 · Choose your Kaiju</h2>
+    <p class="sub">Pick a mode, a cute monster and a city. SMASH IT ALL! 🦖💥</p>
+    <div class="ver">v1.1.1</div>
+    <h2>1 · Choose a mode</h2>
+    <div class="cards" id="modeCards"></div>
+    <h2>2 · Choose your Kaiju</h2>
     <div class="cards" id="kaijuCards"></div>
-    <h2>2 · Choose a city to destroy</h2>
+    <h2>3 · Choose a city</h2>
     <div class="cards" id="cityCards"></div>
     <button class="bigbtn" id="startBtn">▶ START RAMPAGE!</button>
-    <div class="how">
+    <div class="how" id="howText">
       <b>Move:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows / joystick &nbsp;·&nbsp;
       <b>Stomp:</b> <kbd>Space</kbd> &nbsp;·&nbsp; <b>Beam:</b> hold <kbd>J</kbd> &nbsp;·&nbsp; <b>Special:</b> <kbd>K</kbd> &nbsp;·&nbsp;
       <b>Look:</b> drag / <kbd>Q</kbd><kbd>E</kbd> &nbsp;·&nbsp; <b>Pause:</b> <kbd>P</kbd><br>
@@ -77,30 +85,32 @@
   <div class="menu-card">
     <h2 id="overTitle">🏆 CITY SMASHED!</h2>
     <p id="overText"></p>
-    <div class="stats">
+    <div class="stats" id="overStats">
       <div><div class="v" id="stScore">0</div><div class="k">SCORE</div></div>
       <div><div class="v" id="stDes">0%</div><div class="k">SMASHED</div></div>
       <div><div class="v" id="stKills">0</div><div class="k">ARMY KO'd</div></div>
     </div>
+    <canvas id="overPie" class="hidden" width="264" height="264"></canvas>
+    <div id="overStandings" class="hidden"></div>
     <button class="mbtn primary" id="againBtn">↻ Smash It Again!</button>
     <button class="mbtn" id="overQuitBtn">🏠 Back to Main Menu</button>
   </div>
 </div>
 
-<script src="three.min.js?v=1.0.1"></script>
-<script src="utils.js?v=1.0.1"></script>
-<script src="audio.js?v=1.0.1"></script>
-<script src="data.js?v=1.0.1"></script>
-<script src="scene-setup.js?v=1.0.1"></script>
-<script src="city.js?v=1.0.1"></script>
-<script src="landmarks.js?v=1.0.1"></script>
-<script src="world.js?v=1.0.1"></script>
-<script src="kaiju.js?v=1.0.1"></script>
-<script src="army.js?v=1.0.1"></script>
-<script src="effects.js?v=1.0.1"></script>
-<script src="game.js?v=1.0.1"></script>
-<script src="input.js?v=1.0.1"></script>
-<script src="update.js?v=1.0.1"></script>
-<script src="main.js?v=1.0.1"></script>
+<script src="three.min.js?v=1.1.1"></script>
+<script src="utils.js?v=1.1.1"></script>
+<script src="audio.js?v=1.1.1"></script>
+<script src="data.js?v=1.1.1"></script>
+<script src="scene-setup.js?v=1.1.1"></script>
+<script src="city.js?v=1.1.1"></script>
+<script src="landmarks.js?v=1.1.1"></script>
+<script src="world.js?v=1.1.1"></script>
+<script src="kaiju.js?v=1.1.1"></script>
+<script src="army.js?v=1.1.1"></script>
+<script src="effects.js?v=1.1.1"></script>
+<script src="game.js?v=1.1.1"></script>
+<script src="input.js?v=1.1.1"></script>
+<script src="update.js?v=1.1.1"></script>
+<script src="main.js?v=1.1.1"></script>
 </body>
 </html>

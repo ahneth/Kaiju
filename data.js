@@ -1,16 +1,16 @@
-/* Kaiju Rampage 3D v1.0.1 — data.js: kaiju + city map data */
+/* Kaiju Rampage 3D v1.1.1 — data.js: kaiju + city map data */
 "use strict";
 
 /* ============ DATA ============ */
 const KAIJU={
   godzilla:{name:'GODZILLA',emoji:'🦖',desc:'Dark grey with glowing blue back spikes! HUGE atomic breath + a shockwave ROAR. Slow, super tough.',stat:'HP 1300 · BEAM ★★★★★',
-    hp:1300,speed:185,beamDmg:150,beamColor:'#4dd8ff',beamCore:'#e8fbff',beamScale:1.65,stompR:165,stompDmg:90,scale:1.12,
+    color:'#4dd8ff',hp:1300,speed:185,beamDmg:150,beamColor:'#4dd8ff',beamCore:'#e8fbff',beamScale:1.65,stompR:165,stompDmg:90,scale:1.12,
     specialName:'ROAR',specialIcon:'📣',specialCd:6},
   ghidorah:{name:'GHIDORAH',emoji:'🐲',desc:'Three heads, triple lightning! ANTI-GRAV lifts enemies up and smashes them down!',stat:'HP 950 · SPEED ★★★★★',
-    hp:950,speed:235,beamDmg:105,beamColor:'#ffe14d',beamCore:'#fffbe0',beamScale:1,stompR:140,stompDmg:70,scale:1.05,
+    color:'#ffd23f',hp:950,speed:235,beamDmg:105,beamColor:'#ffe14d',beamCore:'#fffbe0',beamScale:1,stompR:140,stompDmg:70,scale:1.05,
     specialName:'ANTI-GRAV',specialIcon:'🌀',specialCd:7},
   mecha:{name:'MECHA GODZILLA',emoji:'🤖',desc:'All-silver robot! Eye lasers + chest cannon, and auto-aim explosive MISSILES.',stat:'HP 1150 · RANGE ★★★★★',
-    hp:1150,speed:205,beamDmg:125,beamColor:'#cfe8ff',beamCore:'#ffffff',beamScale:1,stompR:150,stompDmg:80,scale:1.08,
+    color:'#b0bec5',hp:1150,speed:205,beamDmg:125,beamColor:'#cfe8ff',beamCore:'#ffffff',beamScale:1,stompR:150,stompDmg:80,scale:1.08,
     specialName:'MISSILES',specialIcon:'🚀',specialCd:5}
 };
 const WORLD={w:2600,h:1750};
@@ -199,7 +199,27 @@ const CITIES={
       {type:'buddha',name:'Big Buddha',x:260,y:1280}],
     spawn:{x:1350,y:500}}
 };
-let selKaiju='godzilla',selCity='nyc';
+const MODES={
+  city:{name:'CITY DESTRUCTION',emoji:'🏙️',desc:'Smash 80% of the city. The army tries to stop you!',stat:'SOLO SMASH'},
+  vs:{name:'1-vs-1',emoji:'⚔️',desc:'Battle a CPU kaiju! Landmark relics heal + boost you.',stat:'KO TO WIN'},
+  royale:{name:'BATTLE ROYALE',emoji:'👑',desc:'All 3 kaiju fight! Highest score in 3 minutes wins.',stat:'⏱ 3:00'}
+};
+/* Battle-mode corner spawns per city: [player NW, CPU SE (diagonally
+   opposite), second CPU NE for Battle Royale]. Targets sit in each map's
+   corner districts on land; cornerSpawn() nudges to the nearest valid
+   spot (on land, clear of buildings/landmarks) at game start. */
+const BATTLE_SPAWNS={
+  nyc:[{x:300,y:300},{x:2280,y:1420},{x:2300,y:320}],
+  tokyo:[{x:320,y:320},{x:2150,y:1360},{x:2220,y:320}],
+  hk:[{x:320,y:320},{x:2150,y:1160},{x:2300,y:320}]
+};
+const RELICS={
+  heal:{name:'HEAL',icon:'💚',color:'#69f0ae'},
+  atk:{name:'ATK UP',icon:'⚔️',color:'#ff5252'},
+  spd:{name:'SPEED UP',icon:'💨',color:'#40c4ff'},
+  def:{name:'DEF UP',icon:'🛡️',color:'#b388ff'}
+};
+let selKaiju='godzilla',selCity='nyc',selMode='city';
 let G=null;
 
 function inRect(x,y,r,pad){pad=pad||0;return x>r.x-pad&&x<r.x+r.w+pad&&y>r.y-pad&&y<r.y+r.h+pad;}
@@ -263,7 +283,7 @@ function buildWorldData(cityKey){
   for(const lm of city.landmarks){
     const isNature=(lm.type==='fuji'||lm.type==='peak'||lm.type==='buddha'||lm.type==='torii'||lm.type==='bridge'||lm.type==='ferry');
     buildings.push({x:lm.x,y:lm.y,w:112,d:86,h:lm.type==='skytree'||lm.type==='wtc'||lm.type==='icc'?275:215,
-      hp:isNature?420:620,maxhp:isNature?420:620,color:LM_COLOR[lm.type]||'#f1fa8c',type:lm.type,name:lm.name,
+      hp:isNature?420:620,maxhp:isNature?420:620,baseMaxhp:isNature?420:620,color:LM_COLOR[lm.type]||'#f1fa8c',type:lm.type,name:lm.name,
       seed:Math.random()*100,alive:true,fire:0,tilt:0,crushCd:0,landmark:true,deadT:0,shakeT:0,burnT:0});
   }
   const trees=[];
