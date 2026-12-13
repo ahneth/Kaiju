@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — main.js: menu flow + main loop */
+/* Kaiju Rampage 3D v1.0.1 — main.js: menu flow + main loop */
 "use strict";
 
 /* ============ FLOW ============ */
@@ -114,3 +114,30 @@ function loop(now){
 makeCards();
 sceneData=buildScene(selCity,selKaiju);
 requestAnimationFrame(loop);
+
+/* ============ AUTO-UPDATE ============ */
+/* Installed Chrome apps cache old releases: register the service worker
+   (network-first) and check for a new release on launch and whenever the
+   app comes back to the front. Reload once when a new worker takes over.
+   Guarded so file:// opening and previews without the worker still work. */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' &&
+      location.hostname !== 'localhost' &&
+      location.hostname !== '127.0.0.1') return;
+  var reloadedForUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (reloadedForUpdate) return;
+    reloadedForUpdate = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then(function (reg) {
+      var check = function () { reg.update().catch(function () {}); };
+      check();
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) check();
+      });
+    })
+    .catch(function () { /* no worker here: the game still works */ });
+})();

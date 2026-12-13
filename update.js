@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — update.js: per-frame update + scene sync */
+/* Kaiju Rampage 3D v1.0.1 — update.js: per-frame update + scene sync */
 "use strict";
 
 /* ============ UPDATE ============ */

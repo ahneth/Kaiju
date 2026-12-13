@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — kaiju.js: SD kaiju models */
+/* Kaiju Rampage 3D v1.0.1 — kaiju.js: SD kaiju models */
 "use strict";
 
 /* ============ SD KAIJU MODELS ============ */

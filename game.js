@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — game.js: game state, damage, attacks, enemy waves */
+/* Kaiju Rampage 3D v1.0.1 — game.js: game state, damage, attacks, enemy waves */
 "use strict";
 
 /* ============ GAME STATE ============ */

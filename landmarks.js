@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — landmarks.js: landmark models */
+/* Kaiju Rampage 3D v1.0.1 — landmarks.js: landmark models */
 "use strict";
 
 function beacon(parent,x,y,z,color){

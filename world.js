@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — world.js: boats + building the 3D city scene */
+/* Kaiju Rampage 3D v1.0.1 — world.js: boats + building the 3D city scene */
 "use strict";
 
 function buildBoat(x,y,s,hull,sail){

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="42%" r="75%">
+      <stop offset="0%" stop-color="#ffb74d"/>
+      <stop offset="45%" stop-color="#fb8c00"/>
+      <stop offset="72%" stop-color="#5e35b1"/>
+      <stop offset="100%" stop-color="#1a237e"/>
+    </radialGradient>
+    <linearGradient id="crystal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b3e5fc"/>
+      <stop offset="55%" stop-color="#29b6f6"/>
+      <stop offset="100%" stop-color="#1565c0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- blue crystal back spikes -->
+  <g fill="url(#crystal)" stroke="#14102e" stroke-width="10" stroke-linejoin="round">
+    <polygon points="330,120 425,80 415,205"/>
+    <polygon points="355,225 460,205 430,320"/>
+    <polygon points="350,330 440,330 400,420"/>
+  </g>
+  <!-- body -->
+  <ellipse cx="270" cy="375" rx="95" ry="85" fill="#424242" stroke="#14102e" stroke-width="12"/>
+  <polygon points="345,400 435,435 350,460" fill="#424242" stroke="#14102e" stroke-width="12" stroke-linejoin="round"/>
+  <!-- big SD head -->
+  <circle cx="225" cy="215" r="145" fill="#4a4a4a" stroke="#14102e" stroke-width="14"/>
+  <!-- sparkly eyes -->
+  <circle cx="160" cy="230" r="34" fill="#14102e"/>
+  <circle cx="290" cy="225" r="38" fill="#14102e"/>
+  <g fill="#ffffff">
+    <polygon points="160,205 167,223 185,230 167,237 160,255 153,237 135,230 153,223"/>
+    <polygon points="290,198 298,217 317,225 298,233 290,252 282,233 263,225 282,217"/>
+  </g>
+  <!-- smile + fang -->
+  <path d="M150 300 Q225 345 305 295" fill="none" stroke="#14102e" stroke-width="11" stroke-linecap="round"/>
+  <polygon points="178,318 205,322 190,348" fill="#ffffff" stroke="#14102e" stroke-width="6" stroke-linejoin="round"/>
+  <!-- smashed buildings -->
+  <g stroke="#14102e" stroke-width="10" stroke-linejoin="round">
+    <polygon points="45,512 55,420 185,405 195,512" fill="#fdd835"/>
+    <polygon points="330,512 360,430 480,460 475,512" fill="#26a6b8"/>
+  </g>
+  <g fill="#fb8c00">
+    <rect x="80" y="445" width="30" height="34"/>
+    <rect x="135" y="440" width="30" height="34"/>
+    <rect x="385" y="472" width="28" height="30"/>
+    <rect x="432" y="482" width="28" height="30"/>
+  </g>
+</svg>

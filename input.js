@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — input.js: keyboard, joystick, buttons */
+/* Kaiju Rampage 3D v1.0.1 — input.js: keyboard, joystick, buttons */
 "use strict";
 
 /* ============ INPUT ============ */

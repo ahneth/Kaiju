@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — audio.js: synthesized sound effects + music */
+/* Kaiju Rampage 3D v1.0.1 — audio.js: synthesized sound effects + music */
 "use strict";
 
 /* ============ AUDIO: all synthesized ============ */

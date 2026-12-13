@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — style.css */
+/* Kaiju Rampage 3D v1.0.1 — style.css */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#14102e;font-family:"Baloo 2","Comic Sans MS",ui-rounded,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
 button{font-family:inherit;cursor:pointer;min-height:44px}
@@ -12,6 +12,7 @@ button{font-family:inherit;cursor:pointer;min-height:44px}
 .panel{width:min(980px,100%);text-align:center;padding:10px 4px 26px;margin:auto}
 h1{margin:2px 0 0;font-size:clamp(38px,8vw,72px);line-height:.95;letter-spacing:1px;color:#ffd23f;text-shadow:0 4px 0 #e65100,0 8px 0 rgba(0,0,0,.35),0 0 34px rgba(255,120,0,.55);transform:rotate(-2deg)}
 h1 .d3{color:#4dd8ff;text-shadow:0 4px 0 #1565c0,0 8px 0 rgba(0,0,0,.35),0 0 34px rgba(60,180,255,.6)}
+.ver{font-size:12px;font-weight:800;letter-spacing:1.5px;color:#c9b8ff;margin-top:3px;text-shadow:0 1px 4px rgba(0,0,0,.65)}
 .sub{margin:8px 0 4px;font-size:clamp(14px,2.6vw,19px);color:#efe9ff;font-weight:700;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 h2{margin:18px 0 10px;font-size:clamp(19px,3.4vw,26px);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45)}
 .cards{display:flex;gap:12px;justify-content:center;flex-wrap:nowrap}

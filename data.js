@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — data.js: kaiju + city map data */
+/* Kaiju Rampage 3D v1.0.1 — data.js: kaiju + city map data */
 "use strict";
 
 /* ============ DATA ============ */

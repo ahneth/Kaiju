@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — effects.js: particles, beams, explosions */
+/* Kaiju Rampage 3D v1.0.1 — effects.js: particles, beams, explosions */
 "use strict";
 
 /* ============ PARTICLES / FLOATERS / BEAMS ============ */

@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.0.0 — scene-setup.js: renderer, camera, lights, mesh helpers */
+/* Kaiju Rampage 3D v1.0.1 — scene-setup.js: renderer, camera, lights, mesh helpers */
 "use strict";
 
 /* ============ THREE SETUP ============ */
