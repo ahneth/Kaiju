@@ -1,7 +1,7 @@
-/* Kaiju Rampage 3D v1.5.1 — city.js: city textures + labels */
+/* Kaiju Rampage 3D v1.6.2 — city.js: city textures + labels */
 "use strict";
 /* ============ CITY SCENE ============ */
-let worldGroup=null,sceneAnims=[],kaijuModel=null,previewPos=null;
+let worldGroup=null,sceneAnims=[],kaijuModel=null,previewPos=null,sceneCityKey=null;
 let facadeCache={};
 function facadeTexture(color){
   if(facadeCache[color])return facadeCache[color];
@@ -160,6 +160,42 @@ function labelSprite(text){
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
   sp.scale.set(300,56,1);return sp;
 }
+/* Floating HP bar as ONE billboarded group (v1.6.2 fix).
+   The old bar was two separate Sprites: the black backing sat at the
+   group origin while the coloured fill was offset sideways in the
+   parent building's local space. Sprites billboard around their own
+   centres, so that offset rotated with the building / stayed fixed in
+   world space while the camera orbited — the fill floated off the
+   backing. Now frame, backing and fill are coplanar planes inside a
+   single group that is billboarded as one unit each frame
+   (billboardHpBar), so they can never drift apart at any angle.
+   The fill geometry is translated so its origin is its LEFT edge:
+   scale.x = fillW * frac shrinks it from the right, left edge pinned
+   inside the backing. Tiny local z steps (+z faces the camera once
+   billboarded) plus renderOrder keep the layers from z-fighting. */
+const _hpBarQ=new THREE.Quaternion();
+function makeHpBar(w,h,fillW,fillH,bgOpacity){
+  const barG=new THREE.Group();
+  const frame=new THREE.Mesh(new THREE.PlaneGeometry(w+5,h+5),
+    new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.92,depthWrite:false}));
+  frame.position.z=-.7;frame.renderOrder=19;barG.add(frame);
+  const bg=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+    new THREE.MeshBasicMaterial({color:0x1a1030,transparent:true,opacity:bgOpacity,depthWrite:false}));
+  bg.renderOrder=20;barG.add(bg);
+  const fgGeo=new THREE.PlaneGeometry(1,fillH);fgGeo.translate(.5,0,0);
+  const fg=new THREE.Mesh(fgGeo,
+    new THREE.MeshBasicMaterial({color:0x69f0ae,transparent:true,opacity:.97,depthWrite:false}));
+  fg.scale.x=fillW;fg.position.set(-fillW/2,0,.7);fg.renderOrder=21;barG.add(fg);
+  barG.userData.isHpBar=true;barG.userData.fg=fg;barG.userData.fillW=fillW;fg.userData.barGroup=barG;
+  return barG;
+}
+/* Point the whole bar group at the camera, cancelling whatever
+   rotation the parent (building tilt/rot, enemy heading) carries. */
+function billboardHpBar(barG){
+  if(!barG||!barG.parent)return;
+  barG.parent.getWorldQuaternion(_hpBarQ).invert();
+  barG.quaternion.copy(_hpBarQ).multiply(camera.quaternion);
+}
 function signTexture(txt,bg){
   const c=document.createElement('canvas');c.width=128;c.height=160;
   const g=c.getContext('2d');
@@ -171,4 +207,3 @@ function signTexture(txt,bg){
   g.beginPath();g.roundRect(24,126,80,13,6);g.fill();
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
-

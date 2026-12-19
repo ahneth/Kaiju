@@ -1,12 +1,12 @@
-/* Kaiju Rampage 3D v1.5.1 — army.js: tanks, helicopters, jets */
+/* Kaiju Rampage 3D v1.6.2 — army.js: tanks, helicopters, jets */
 "use strict";
 /* ============ ARMY MODELS ============ */
 function hpSprites(parent,y,w){
-  const bg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x1a1030,transparent:true,opacity:.72,depthWrite:false}));
-  bg.scale.set(w,7.5,1);bg.position.y=y;parent.add(bg);
-  const fg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x69f0ae,transparent:true,opacity:.95,depthWrite:false}));
-  fg.scale.set(w-3,4.6,1);fg.position.y=y;parent.add(fg);
-  return fg;
+  /* same single billboarded group as the landmark bars (v1.6.2):
+     fill coplanar with backing, left-anchored, no sprite drift */
+  const barG=makeHpBar(w,7.5,w-3,4.6,.72);
+  barG.position.y=y;parent.add(barG);
+  return barG.userData.fg;
 }
 function buildEnemy(kind){
   const g=new THREE.Group();const R={group:g,kind};
@@ -85,4 +85,3 @@ function buildEnemy(kind){
   R.stunSp.scale.set(44,44,1);R.stunSp.position.y=R.hpY+26;R.stunSp.visible=false;g.add(R.stunSp);
   return R;
 }
-

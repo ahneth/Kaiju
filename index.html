@@ -8,10 +8,10 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"/>
-<link rel="manifest" href="manifest.webmanifest?v=1.5.1"/>
+<link rel="manifest" href="manifest.webmanifest?v=1.6.2"/>
 <meta name="theme-color" content="#1a1238"/>
 <title>Kaiju Rampage 3D — SD City Smash</title>
-<link rel="stylesheet" href="style.css?v=1.5.1"/>
+<link rel="stylesheet" href="style.css?v=1.6.2"/>
 </head>
 <body>
 <div id="gl"></div>
@@ -56,7 +56,7 @@
   <div class="startup-title">
     <h1>KAIJU RAMPAGE <span class="d3">3D!</span></h1>
     <p class="startup-sub">Four cute kaiju. One unlucky city! 🦖</p>
-    <div class="ver">v1.5.1</div>
+    <div class="ver">v1.6.2</div>
   </div>
   <div id="startupTap">👆 TAP TO CONTINUE</div>
 </div>
@@ -68,7 +68,7 @@
       <button class="iconbtn" id="menuSoundBtn" aria-label="Sound on or off">🔊</button>
     </div>
     <p class="sub">Pick a mode, a cute monster and a city. SMASH IT ALL! 🦖💥</p>
-    <div class="ver">v1.5.1</div>
+    <div class="ver">v1.6.2</div>
     <div id="stepBar">
       <button class="stepchip" data-step="1">1 · Mode</button>
       <button class="stepchip" data-step="2">2 · Kaiju</button>
@@ -168,7 +168,15 @@
 
     <section class="menu-step hidden" id="stepCity">
       <h2>Choose a city</h2>
-      <div class="city-list" id="cityCards"></div>
+      <div class="scroller-wrap">
+        <button class="scroll-arrow" id="cityPrev" aria-label="Previous city">‹</button>
+        <div id="cityCards"></div>
+        <button class="scroll-arrow" id="cityNext" aria-label="Next city">›</button>
+      </div>
+      <div class="kaiju-foot">
+        <div id="cityDots"></div>
+        <div class="swipe-hint">👈 swipe 👉</div>
+      </div>
       <div id="summary"></div>
       <div class="menu-nav">
         <button class="navbtn ghost" id="cityBack">‹ Back</button>
@@ -214,22 +222,22 @@
   </div>
 </div>
 
-<script src="three.min.js?v=1.5.1"></script>
-<script src="peerjs.min.js?v=1.5.1"></script>
-<script src="utils.js?v=1.5.1"></script>
-<script src="audio.js?v=1.5.1"></script>
-<script src="data.js?v=1.5.1"></script>
-<script src="scene-setup.js?v=1.5.1"></script>
-<script src="city.js?v=1.5.1"></script>
-<script src="landmarks.js?v=1.5.1"></script>
-<script src="world.js?v=1.5.1"></script>
-<script src="kaiju.js?v=1.5.1"></script>
-<script src="army.js?v=1.5.1"></script>
-<script src="effects.js?v=1.5.1"></script>
-<script src="game.js?v=1.5.1"></script>
-<script src="input.js?v=1.5.1"></script>
-<script src="update.js?v=1.5.1"></script>
-<script src="net.js?v=1.5.1"></script>
-<script src="main.js?v=1.5.1"></script>
+<script src="three.min.js?v=1.6.2"></script>
+<script src="peerjs.min.js?v=1.6.2"></script>
+<script src="utils.js?v=1.6.2"></script>
+<script src="audio.js?v=1.6.2"></script>
+<script src="data.js?v=1.6.2"></script>
+<script src="scene-setup.js?v=1.6.2"></script>
+<script src="city.js?v=1.6.2"></script>
+<script src="landmarks.js?v=1.6.2"></script>
+<script src="world.js?v=1.6.2"></script>
+<script src="kaiju.js?v=1.6.2"></script>
+<script src="army.js?v=1.6.2"></script>
+<script src="effects.js?v=1.6.2"></script>
+<script src="game.js?v=1.6.2"></script>
+<script src="input.js?v=1.6.2"></script>
+<script src="update.js?v=1.6.2"></script>
+<script src="net.js?v=1.6.2"></script>
+<script src="main.js?v=1.6.2"></script>
 </body>
 </html>

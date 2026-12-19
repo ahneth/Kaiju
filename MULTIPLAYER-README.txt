@@ -1,4 +1,4 @@
-KAIJU RAMPAGE 3D v1.5.1 — MULTIPLAYER README
+KAIJU RAMPAGE 3D v1.6.2 — MULTIPLAYER README
 ============================================
 
 HOW TO PLAY WITH FRIENDS
@@ -11,8 +11,9 @@ HOW TO PLAY WITH FRIENDS
    it opens the join screen with the code filled in.)
 3. Friends tap "Join Room", type the code, and land in
    the lobby. Everyone picks a kaiju and taps Ready.
-4. The host picks 1-vs-1 or Battle Royale and the city,
-   then taps START BATTLE. Empty slots are filled by CPU
+4. The host picks 1-vs-1 or Battle Royale and the city (New York, Tokyo, Hong Kong,
+   Paris, London or San Francisco), then taps
+   START BATTLE. Empty slots are filled by CPU
    kaiju. Up to 4 players.
 
 DEPLOYING (PUTTING IT ON YOUR WEB SERVER)

@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — world.js: boats + building the 3D city scene */
+/* Kaiju Rampage 3D v1.6.2 — world.js: boats + building the 3D city scene */
 "use strict";
 function buildBoat(x,y,s,hull,sail){
   const g=new THREE.Group();
@@ -26,7 +26,7 @@ function buildScene(cityKey,kaijuKey,seed){
       if(o.material&&o.material.map&&o.material.map!==SOFT)o.material.map.dispose();
     });
   }
-  facadeCache={};sceneAnims=[];
+  facadeCache={};sceneAnims=[];sceneCityKey=cityKey;
   const city=CITIES[cityKey];
   scene.background=new THREE.Color(city.sky);
   scene.fog=new THREE.Fog(city.fog,2400,6400);
@@ -83,9 +83,10 @@ function buildScene(cityKey,kaijuKey,seed){
     const ax=br.a[0],ay=br.a[1],bx=br.b[0],by=br.b[1];
     const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy),ang=Math.atan2(dx,dy);
     const px=dy/len,pz=-dx/len,mx=(ax+bx)/2,my=(ay+by)/2;
+    const railCol=cityKey==='paris'?'#d8c8a4':cityKey==='london'?'#4a90c9':cityKey==='sf'?'#90a4ae':'#e53935';
     box(worldGroup,'#90a4ae',mx-WORLD.w/2,11,my-WORLD.h/2,44,10,len+70,0,ang,0,.6,.2);
-    box(worldGroup,'#e53935',mx+px*21-WORLD.w/2,21,my+pz*21-WORLD.h/2,4,13,len+70,0,ang,0);
-    box(worldGroup,'#e53935',mx-px*21-WORLD.w/2,21,my-pz*21-WORLD.h/2,4,13,len+70,0,ang,0);
+    box(worldGroup,railCol,mx+px*21-WORLD.w/2,21,my+pz*21-WORLD.h/2,4,13,len+70,0,ang,0);
+    box(worldGroup,railCol,mx-px*21-WORLD.w/2,21,my-pz*21-WORLD.h/2,4,13,len+70,0,ang,0);
     if(br.towers){
       for(const u of[.3,.7]){
         const tx=ax+dx*u,ty=ay+dy*u;
@@ -133,8 +134,20 @@ function buildScene(cityKey,kaijuKey,seed){
     const route=routes[i%routes.length];
     const car=new THREE.Group();
     const cCol=cityKey==='nyc'&&i%3?'#ffd23f':carCols[i%carCols.length];
-    box(car,cCol,0,11,0,26,15,46,0,0,0,.42,.15);
-    box(car,'#caf0f8',0,22,-2,22,11,24,0,0,0,.25);
+    if(cityKey==='london'&&i%3===0){ /* red double-decker bus */
+      box(car,'#c62828',0,21,0,28,34,52,0,0,0,.45,.1);
+      box(car,'#e1f5fe',0,30,0,29,9,46,0,0,0,.25);
+      box(car,'#e1f5fe',0,15,0,29,8,46,0,0,0,.25);
+      box(car,'#ffffff',0,40,0,29,5,48,0,0,0,.5);
+    }else if(cityKey==='sf'&&i%4===0){ /* cable car */
+      box(car,'#7a3b2e',0,15,0,26,22,48,0,0,0,.6);
+      box(car,'#f5e6c8',0,20,0,27,10,44,0,0,0,.55);
+      box(car,'#5d4037',0,29,0,30,5,52,0,0,0,.7);
+      box(car,'#ffd54f',0,35,0,8,7,8,.4,.4);
+    }else{
+      box(car,cCol,0,11,0,26,15,46,0,0,0,.42,.15);
+      box(car,'#caf0f8',0,22,-2,22,11,24,0,0,0,.25);
+    }
     box(car,'#263238',0,5,-15,29,10,11,0,0,0,.85);
     box(car,'#263238',0,5,15,29,10,11,0,0,0,.85);
     worldGroup.add(car);
@@ -158,8 +171,31 @@ function buildScene(cityKey,kaijuKey,seed){
   if(cityKey==='nyc'){worldGroup.add(buildBoat(725,760,1.15,'#1565c0'));worldGroup.add(buildBoat(730,320,.9,'#ef6c00'));worldGroup.add(buildBoat(1480,1080,.85,'#00897b'));}
   if(cityKey==='tokyo'){worldGroup.add(buildBoat(1515,1010,.8,'#00897b'));worldGroup.add(buildBoat(900,1650,1.05,'#5e35b1'));worldGroup.add(buildBoat(1950,1660,.95,'#ef6c00'));}
   if(cityKey==='hk'){worldGroup.add(buildBoat(760,880,1.1,'#2e7d32',true));worldGroup.add(buildBoat(1780,895,1,'#00838f'));worldGroup.add(buildBoat(1400,825,.85,'#ad1457'));}
+  if(cityKey==='paris'){worldGroup.add(buildBoat(620,1015,.85,'#5e35b1'));worldGroup.add(buildBoat(1760,955,.8,'#00897b'));worldGroup.add(buildBoat(2320,890,.85,'#ef6c00'));}
+  if(cityKey==='london'){worldGroup.add(buildBoat(620,940,.9,'#1565c0'));worldGroup.add(buildBoat(1500,1055,.85,'#c62828'));worldGroup.add(buildBoat(2400,1210,.9,'#00838f'));}
+  if(cityKey==='sf'){worldGroup.add(buildBoat(2080,640,1,'#1565c0'));worldGroup.add(buildBoat(1720,470,.85,'#ef6c00'));worldGroup.add(buildBoat(2150,1150,.95,'#2e7d32',true));}
+  /* in-city hills the landmarks sit on */
+  const hillSpots=cityKey==='paris'?[[1760,295,300,'#7fae7a']]
+    :cityKey==='sf'?[[1520,560,270,'#8fae7a'],[1180,560,250,'#97b584'],[820,1030,300,'#8fae7a']]
+    :cityKey==='london'?[[2245,1475,330,'#6fae6a']]:[];
+  for(const hs of hillSpots){
+    const hill=cone(worldGroup,hs[3],hs[0]-WORLD.w/2,13,hs[1]-WORLD.h/2,hs[2],30,0,0,0,26,.92);
+    hill.castShadow=false;
+  }
+  if(cityKey==='sf'){ /* Karl the Fog drifts through the Golden Gate */
+    for(let i=0;i<9;i++){
+      const fog=new THREE.Sprite(new THREE.SpriteMaterial({map:SOFT,color:0xffffff,
+        transparent:true,opacity:.16,depthWrite:false}));
+      fog.scale.set(rnd(420,720),rnd(110,180),1);
+      fog.position.set(rnd(-1250,500),rnd(90,240),rnd(-760,-320));
+      worldGroup.add(fog);
+      const fsp=rnd(14,30);
+      sceneAnims.push((t,dt)=>{fog.position.x+=fsp*dt;
+        if(fog.position.x>900)fog.position.x=-1400;});
+    }
+  }
   // backdrop mountains + clouds + sun ball
-  const hillCol=cityKey==='hk'?'#4e8a68':cityKey==='tokyo'?'#8fa3d9':'#7e97b8';
+  const hillCol=cityKey==='hk'?'#4e8a68':cityKey==='tokyo'?'#8fa3d9':cityKey==='paris'?'#8aa87e':cityKey==='london'?'#7d9b76':cityKey==='sf'?'#7e97a8':'#7e97b8';
   for(let i=0;i<14;i++){
     const a=i/14*Math.PI*2,d=rnd(2350,3050);
     const h=cone(worldGroup,hillCol,Math.cos(a)*d,rnd(120,230),Math.sin(a)*d*.78,rnd(420,720),rnd(300,560),0,rnd(0,3),0,7,.95);
@@ -196,4 +232,3 @@ function buildScene(cityKey,kaijuKey,seed){
   seededRng=null;
   return data;
 }
-

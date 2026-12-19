@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — style.css */
+/* Kaiju Rampage 3D v1.6.2 — style.css */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#14102e;font-family:"Baloo 2","Comic Sans MS",ui-rounded,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
 button{font-family:inherit;cursor:pointer;min-height:44px}
@@ -187,8 +187,6 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
 .kcard{flex:0 0 min(344px,84vw);scroll-snap-align:center;background:linear-gradient(180deg,rgba(58,37,102,.95),rgba(33,19,64,.95));border:3px solid #5b4396;border-radius:24px;padding:14px 16px 12px;color:#fff;text-align:left;transition:border-color .12s,box-shadow .12s,transform .12s}
 .kcard.sel{border-color:#ffd23f;box-shadow:0 0 0 3px #ff8f00,0 14px 30px rgba(0,0,0,.5)}
 .kcard .portrait{height:104px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:76px;line-height:1;position:relative;overflow:hidden}
-.kcard .portrait .picked{position:absolute;top:8px;right:10px;background:#ffd23f;color:#3a2400;font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;display:none}
-.kcard.sel .portrait .picked{display:block}
 .kcard .name{font-size:26px;font-weight:900;text-align:center;margin-top:8px;line-height:1.1}
 .kcard .tag{text-align:center;color:#d8cfff;font-weight:700;font-size:13px;margin:2px 0 8px}
 .kstats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:9px}
@@ -357,7 +355,6 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
 .khead{display:flex;gap:12px;align-items:center}
 .kcard .portrait{flex:none;width:clamp(70px,12.5dvh,116px);height:clamp(70px,12.5dvh,116px);
   font-size:clamp(50px,9dvh,84px);border-radius:18px}
-.kcard .portrait .picked{top:5px;right:5px;font-size:9.5px;padding:2px 7px}
 .khead-main{flex:1;min-width:0}
 .kcard .name{text-align:left;font-size:clamp(19px,3.3dvh,27px);line-height:1.1;margin:0}
 .kcard .tag{text-align:left;font-size:clamp(11.5px,1.9dvh,13.5px);line-height:1.3;margin:3px 0 7px}
@@ -438,7 +435,7 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
   .mp-chip{min-height:44px}
 }
 
-/* ===== v1.5.1: dramatic victory/defeat cinematic + translucent scoreboard =====
+/* ===== v1.6.2: dramatic victory/defeat cinematic + translucent scoreboard =====
    The 3D scene keeps animating behind everything here: letterbox bars and
    a big banner during the cinematic, then a frosted-glass scoreboard that
    the rampage stays visible through. */
@@ -516,7 +513,7 @@ body.cine-victory #vignette{background:radial-gradient(ellipse at center,transpa
   #overMenu:not(.hidden){animation:none}
 }
 
-/* ===== v1.5.1: animated startup / title screen ===== */
+/* ===== v1.6.2: animated startup / title screen ===== */
 #startup{position:fixed;inset:0;z-index:30;cursor:pointer;overflow:hidden;
   background:linear-gradient(180deg,rgba(20,12,48,.42) 0%,rgba(20,12,48,0) 34%,
     rgba(20,12,48,0) 58%,rgba(12,7,34,.62) 100%);
@@ -548,7 +545,7 @@ body.cine-victory #vignette{background:radial-gradient(ellipse at center,transpa
 }
 @media(prefers-reduced-motion:reduce){#startupTap{animation:none;opacity:1}}
 
-/* ===== v1.5.1: HUD rows that cannot overlap, transparent scoreboard,
+/* ===== v1.6.2: HUD rows that cannot overlap, transparent scoreboard,
    grey defeat, ground-level victor/loser cameras =====
    The timer used to be absolutely positioned at a fixed top, so in a
    4-player Royale (taller pie panel) it landed on the middle opponent
@@ -604,3 +601,32 @@ body.cine-victory #vignette{background:radial-gradient(ellipse at center,transpa
 body.cine-defeat #gl{filter:saturate(.07) contrast(1.08) brightness(.72)}
 body.cine-defeat #vignette{background:radial-gradient(ellipse at center,transparent 30%,rgba(4,4,10,.84) 100%)!important}
 #cineFx.defeat #cineTitle{color:#eceff1;text-shadow:0 4px 0 #455a64,0 10px 34px rgba(0,0,0,.9)}
+
+/* ===== v1.6.2: city side-scroll cards (6 cities, one page) ===== */
+#cityCards{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  flex:1;min-width:0;min-height:0;align-items:stretch;
+  padding:4px max(12px,calc(50% - 178px)) 6px}
+#cityCards::-webkit-scrollbar{display:none}
+.ccard .portrait{font-size:clamp(44px,8dvh,76px)}
+.ccard .spots{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;
+  gap:6px;align-content:space-evenly;margin-top:10px;list-style:none;padding:0}
+.ccard .spots li{background:rgba(255,255,255,.07);border-radius:12px;
+  padding:6px 9px;font-size:clamp(11px,1.8dvh,12.5px);line-height:1.3;
+  font-weight:800;color:#e6deff;display:flex;align-items:center;gap:6px}
+.ccard .spots li .star{color:#ffd23f;flex:none}
+#cityPrev{left:2px}#cityNext{right:2px}
+#cityDots{display:flex;justify-content:center;gap:8px;margin:0}
+@media(max-width:380px){
+  .ccard .spots{gap:5px}
+  .ccard .spots li{font-size:10.5px;padding:5px 7px}
+}
+@media(max-height:640px){
+  .ccard .spots{margin-top:7px;gap:5px}
+  .ccard .spots li{padding:4px 8px}
+}
+/* lobby city chips: 6 cities scroll sideways, lobby stays one page */
+#lobbyCity{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;padding-bottom:2px}
+#lobbyCity::-webkit-scrollbar{display:none}
+#lobbyCity .mp-chip{flex:0 0 auto;padding:7px 14px;white-space:nowrap}

@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — main.js: menu flow + main loop */
+/* Kaiju Rampage 3D v1.6.2 — main.js: menu flow + main loop */
 "use strict";
 /* ============ FLOW ============ */
 const $=id=>document.getElementById(id);
@@ -136,7 +136,7 @@ $('muteBtn').onclick=()=>{initAudio();setMuted(!muted);};
 $('soundBtn').onclick=()=>{initAudio();setMuted(!muted);};
 
 
-/* ============ v1.5.1 STARTUP / TITLE SCREEN ============
+/* ============ v1.6.2 STARTUP / TITLE SCREEN ============
    Fresh load opens on a live miniature battle: all four kaiju
    stomping, beaming and spinning through the city while tanks roll
    and fire and jets scream past, under a slow cinematic orbit.
@@ -167,7 +167,7 @@ function setupStartupScene(){
   const tanks=[];
   for(let i=0;i<5;i++){
     const model=buildEnemy('tank');
-    model.group.traverse(o=>{if(o.isSprite)o.visible=false;});
+    model.group.traverse(o=>{if(o.isSprite||o.userData.isHpBar)o.visible=false;});
     group.add(model.group);
     tanks.push({model:model,ang:i/5*Math.PI*2,rad:350+(i%2)*80,
       speed:(i%2?-1:1)*rnd(.1,.16),fireT:rnd(.5,2.2),x:c.x,y:c.y,heading:0});
@@ -175,7 +175,7 @@ function setupStartupScene(){
   const jets=[];
   for(let i=0;i<3;i++){
     const model=buildEnemy('jet');
-    model.group.traverse(o=>{if(o.isSprite)o.visible=false;});
+    model.group.traverse(o=>{if(o.isSprite||o.userData.isHpBar)o.visible=false;});
     group.add(model.group);
     jets.push({model:model,x:c.x-1250+i*760,y:c.y-360+i*330,
       alt:315+i*58,vx:i===1?-585:620,fireT:rnd(1,2.6)});
@@ -183,7 +183,7 @@ function setupStartupScene(){
   const helis=[];
   for(let i=0;i<2;i++){
     const model=buildEnemy('heli');
-    model.group.traverse(o=>{if(o.isSprite)o.visible=false;});
+    model.group.traverse(o=>{if(o.isSprite||o.userData.isHpBar)o.visible=false;});
     group.add(model.group);
     helis.push({model:model,ang:i*3.1,rad:520+i*90,x:c.x,y:c.y,alt:235+i*36});
   }
@@ -198,7 +198,7 @@ function teardownStartupScene(keepBuildings){
   if(!keepBuildings&&sceneData){
     for(const b of sceneData.buildings){
       b.alive=true;b.hp=b.maxhp;b.fire=0;b.tilt=0;b.deadT=0;b.burnT=0;
-      if(b.group){b.group.scale.set(1,1,1);b.group.rotation.set(0,0,0);b.group.visible=true;}
+      if(b.group){b.group.scale.set(b.scale||1,b.scale||1,b.scale||1);b.group.rotation.set(0,b.rot||0,0);b.group.visible=true;}
       if(b.rubble)b.rubble.visible=false;
       if(b.mat)b.mat.color.set('#ffffff');
     }
@@ -231,7 +231,7 @@ function startupCollapseNear(a){
   if(startupCast.collapsed.length>16){
     const old=startupCast.collapsed.shift(),b=old.b;
     b.alive=true;b.hp=b.maxhp;b.deadT=0;b.fire=0;b.tilt=0;
-    if(b.group){b.group.scale.set(1,1,1);b.group.rotation.set(0,0,0);b.group.visible=true;}
+    if(b.group){b.group.scale.set(b.scale||1,b.scale||1,b.scale||1);b.group.rotation.set(0,b.rot||0,0);b.group.visible=true;}
     if(b.rubble)b.rubble.visible=false;
     if(b.mat)b.mat.color.set('#ffffff');
     spawnRing(b.x,4,b.y,150,'#ffd54f',false);
@@ -431,7 +431,7 @@ function updateStartupScene(dt,t){
       b.deadT=Math.min(1,b.deadT+dt*1.35);
       const e=1-Math.pow(1-b.deadT,2);
       if(b.group){
-        b.group.scale.y=Math.max(.09,1-e*.92);
+        b.group.scale.y=Math.max(.09,1-e*.92)*(b.scale||1);
         b.group.rotation.z=b.tilt*3.2*e;
         b.group.rotation.x=b.tilt*2.1*e;
       }
@@ -490,6 +490,7 @@ function showStep(n){
     ch.classList.toggle('done',sn<n);
   });
   if(n===2)requestAnimationFrame(()=>scrollKaijuTo(selKaiju,false));
+  if(n===3)requestAnimationFrame(()=>scrollCityTo(selCity,false));
 }
 function updateHow(){
   $('howText').innerHTML=
@@ -551,7 +552,7 @@ function makeCards(){
     btn.dataset.key=key;
     btn.innerHTML=
       '<div class="khead"><div class="portrait" style="background:radial-gradient(circle at 50% 38%,'+k.color+'55,rgba(10,6,30,.65) 72%)">'+
-        k.emoji+'<span class="picked">✓ PICKED</span></div>'+
+        k.emoji+'</div>'+
       '<div class="khead-main"><div class="name" style="color:'+k.color+'">'+k.name+'</div>'+
       '<div class="tag">'+k.tag+'</div>'+
       '<div class="kstats"><span>❤️ HP '+k.hp.toLocaleString()+' · ⚔️ Battle '+(k.hp*10).toLocaleString()+'</span>'+
@@ -573,20 +574,62 @@ function makeCards(){
     dots.appendChild(dot);
   });
   const cc=$('cityCards');cc.innerHTML='';
+  const cdots=$('cityDots');cdots.innerHTML='';
   Object.keys(CITIES).forEach(key=>{
     const ct=CITIES[key],btn=document.createElement('button');
-    btn.className='card wide city'+(key===selCity?' sel':'');
-    btn.innerHTML='<div class="emoji">'+ct.emoji+'</div><div class="grow">'+
-      '<div class="name">'+ct.name+'</div><div class="desc">'+ct.desc+'</div>'+
-      '<div class="stat">'+ct.stat+' · ⭐ 6 landmarks</div></div><div class="check">✓</div>';
-    btn.onclick=()=>{
-      if(selCity!==key){selCity=key;initAudio();SFX.pop();
-        if(!G)sceneData=buildScene(selCity,selKaiju);}
-      makeCards();
+    btn.className='kcard ccard'+(key===selCity?' sel':'');
+    btn.dataset.key=key;
+    btn.innerHTML=
+      '<div class="khead"><div class="portrait" style="background:radial-gradient(circle at 50% 38%,'+ct.accent+'55,rgba(10,6,30,.65) 72%)">'+
+        ct.emoji+'</div>'+
+      '<div class="khead-main"><div class="name" style="color:'+ct.accent+'">'+ct.name+'</div>'+
+      '<div class="tag">'+ct.tag+'</div>'+
+      '<div class="kstats"><span>'+ct.stat+'</span>'+
+        '<span>⭐ '+ct.landmarks.length+' landmarks</span></div></div></div>'+
+      '<ul class="spots">'+ct.spots.map(sp=>
+        '<li><span class="star">⭐</span>'+sp+'</li>').join('')+'</ul>';
+    let downX=0;
+    btn.addEventListener('pointerdown',e=>{downX=e.clientX;});
+    btn.onclick=e=>{
+      if(Math.abs(e.clientX-downX)>14)return; /* that was a swipe, not a tap */
+      selectCity(key,true);scrollCityTo(key,true);
     };
     cc.appendChild(btn);
+    const dot=document.createElement('button');
+    dot.className='kdot'+(key===selCity?' on':'');
+    dot.dataset.key=key;dot.textContent=ct.emoji;
+    dot.setAttribute('aria-label',ct.name);
+    dot.onclick=()=>{selectCity(key,true);scrollCityTo(key,true);};
+    cdots.appendChild(dot);
   });
   updateHow();
+}
+let cityPreviewT=null;
+function selectCity(key,announce){
+  if(selCity===key){updateCitySel();return;}
+  selCity=key;
+  if(announce){initAudio();SFX.pop();}
+  updateCitySel();updateHow();
+  /* rebuilding a whole city preview is heavier than swapping a kaiju:
+     wait until the swipe settles so passing cards don't thrash it.
+     newGame also rebuilds if the preview is stale, so START is safe. */
+  clearTimeout(cityPreviewT);
+  cityPreviewT=setTimeout(()=>{
+    if(!G&&!startupOn&&sceneCityKey!==selCity)
+      sceneData=buildScene(selCity,selKaiju);
+  },320);
+}
+function updateCitySel(){
+  document.querySelectorAll('#cityCards .ccard').forEach(card=>
+    card.classList.toggle('sel',card.dataset.key===selCity));
+  document.querySelectorAll('#cityDots .kdot').forEach(dot=>
+    dot.classList.toggle('on',dot.dataset.key===selCity));
+}
+function scrollCityTo(key,smooth){
+  const sc=$('cityCards'),card=sc.querySelector('.ccard[data-key="'+key+'"]');
+  if(!card)return;
+  sc.scrollTo({left:card.offsetLeft-(sc.clientWidth-card.clientWidth)/2,
+    behavior:smooth?'smooth':'auto'});
 }
 /* side-scroll: the centred kaiju card becomes the pick (preview swaps too) */
 (function(){
@@ -604,6 +647,27 @@ function makeCards(){
       if(best&&best.dataset.key!==selKaiju)selectKaiju(best.dataset.key,false);
     },130);
   },{passive:true});
+  const csc=$('cityCards');let cityScrollT=null;
+  csc.addEventListener('scroll',()=>{
+    if(menuStep!==3)return;
+    clearTimeout(cityScrollT);
+    cityScrollT=setTimeout(()=>{
+      const centre=csc.scrollLeft+csc.clientWidth/2;
+      let best=null,bd=1e12;
+      csc.querySelectorAll('.ccard').forEach(card=>{
+        const d=Math.abs(card.offsetLeft+card.clientWidth/2-centre);
+        if(d<bd){bd=d;best=card;}
+      });
+      if(best&&best.dataset.key!==selCity)selectCity(best.dataset.key,false);
+    },130);
+  },{passive:true});
+  const cityStepBy=dir=>{
+    const keys=Object.keys(CITIES);
+    const i=clamp(keys.indexOf(selCity)+dir,0,keys.length-1);
+    selectCity(keys[i],true);scrollCityTo(keys[i],true);
+  };
+  $('cityPrev').onclick=()=>cityStepBy(-1);
+  $('cityNext').onclick=()=>cityStepBy(1);
   const stepBy=dir=>{
     const keys=Object.keys(KAIJU);
     const i=clamp(keys.indexOf(selKaiju)+dir,0,keys.length-1);
@@ -705,4 +769,3 @@ requestAnimationFrame(loop);
     })
     .catch(function () { /* no worker here: the game still works */ });
 })();
-

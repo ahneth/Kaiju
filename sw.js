@@ -1,12 +1,12 @@
 /* Kaiju Rampage service worker: always fetch the newest release when
    online, fall back to the cached copy offline. Bump VERSION with
    every release (it must match the ?v= strings in index.html). */
-var VERSION = '1.5.1';
+var VERSION = '1.6.2';
 var CACHE = 'kaiju-rampage-v' + VERSION;
 var SHELL = [
-  'three.min.js?v=1.5.1',
-  'peerjs.min.js?v=1.5.1',
-  'manifest.webmanifest?v=1.5.1',
+  'three.min.js?v=1.6.2',
+  'peerjs.min.js?v=1.6.2',
+  'manifest.webmanifest?v=1.6.2',
   'favicon.ico',
   'favicon.svg',
   'favicon-32.png',

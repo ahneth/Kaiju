@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — net.js: PeerJS multiplayer.
+/* Kaiju Rampage 3D v1.6.2 — net.js: PeerJS multiplayer.
    Host-authoritative: the host runs the real simulation (army,
    buildings, landmarks, relics, damage, score, timer). Guests send
    inputs (move direction + beam held, ~15x/sec, plus stomp/special
@@ -24,7 +24,7 @@ const NET_CONFIG={
   host:null,port:null,path:null,secure:null,key:null,
   iceServers:null
 };
-const GAME_VER='1.5.1';
+const GAME_VER='1.6.2';
 const NET={
   peer:null,isHost:false,inRoom:false,playing:false,code:'',
   mySlot:-1,name:'',kind:'godzilla',ready:false,
@@ -618,7 +618,7 @@ function applySnapshot(s){
     if(b.landmark)b.respawnT=d[3]||0;
     if(b.mat){const dk=1-clamp(b.hp/b.maxhp,0,1);b.mat.color.setScalar(1-dk*.45);}
     if(b.alive&&!wasAlive){ /* landmark returned (event also fires) */
-      if(b.group){b.group.scale.set(1,1,1);b.group.rotation.set(0,0,0);b.group.visible=true;}
+      if(b.group){b.group.scale.set(b.scale||1,b.scale||1,b.scale||1);b.group.rotation.set(0,b.rot||0,0);b.group.visible=true;}
       if(b.rubble)b.rubble.visible=false;
       b.deadT=0;b.fire=0;b.tilt=0;
     }
@@ -991,7 +991,7 @@ function guestUpdate(dt){
       b.deadT=Math.min(1,b.deadT+dt*1.5);
       const u=b.deadT,e=1-Math.pow(1-u,2);
       if(b.group){
-        b.group.scale.y=Math.max(.09,1-e*.92);
+        b.group.scale.y=Math.max(.09,1-e*.92)*(b.scale||1);
         b.group.rotation.z=b.tilt*3.2*e;
         b.group.rotation.x=b.tilt*2.1*e;
       }
@@ -1223,4 +1223,3 @@ function netTick(dt){
     },60);
   }
 })();
-

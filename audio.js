@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — audio.js: synthesized kaiju roars, SFX + theme BGM */
+/* Kaiju Rampage 3D v1.6.2 — audio.js: synthesized kaiju roars, SFX + theme BGM */
 "use strict";
 /* ============ AUDIO: rich synthesized roars, SFX + theme BGM ============
    No recordings and no 8-bit beeps: every voice is layered WebAudio
@@ -169,7 +169,7 @@ function tone(f0,f1,dur,type,vol,when,dest){
 function noise(dur,vol,fType,f0,f1,when){
   noiseVoice({dur:dur,vol:vol,filter:fType||'lowpass',ff0:f0||800,ff1:f1||120,when:when||0});
 }
-/* ---- the four roars (v1.5.1 refinement) ----
+/* ---- the four roars (v1.6.2 refinement) ----
    Each cry is a small vocal tract, not a beep: a pitch contour with
    vibrato/roughness, parallel formant resonances that glide as the
    "mouth" opens and closes, breath noise in and out, throat-rumble
@@ -657,4 +657,3 @@ function startBGM(kind){
   bgmTimer=setInterval(bgmSchedule,55);
 }
 function stopBGM(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}}
-

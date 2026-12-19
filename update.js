@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — update.js: per-frame update + scene sync */
+/* Kaiju Rampage 3D v1.6.2 — update.js: per-frame update + scene sync */
 "use strict";
 /* ============ UPDATE ============ */
 function tickActor(a,dt){
@@ -373,7 +373,7 @@ function update(dt){
       b.deadT=Math.min(1,b.deadT+dt*1.5);
       const u=b.deadT,e=1-Math.pow(1-u,2);
       if(b.group){
-        b.group.scale.y=Math.max(.09,1-e*.92);
+        b.group.scale.y=Math.max(.09,1-e*.92)*(b.scale||1);
         b.group.rotation.z=b.tilt*3.2*e;
         b.group.rotation.x=b.tilt*2.1*e;
       }
@@ -500,7 +500,7 @@ function updateHUD(){
 }
 
 
-/* ============ v1.5.1 END-OF-BATTLE CINEMATIC ============
+/* ============ v1.6.2 END-OF-BATTLE CINEMATIC ============
    Winner view: slow orbit/push-in while the winning kaiju roars,
    stomps, charges a beam/fireball, fires its special and roars again,
    really collapsing the buildings around it. Loser view: the local
@@ -513,7 +513,7 @@ function updateHUD(){
    multiplayer events (see cineActive guards in game.js/net.js). */
 function cineActorName(a){
   if(!a)return '';
-  return a.pname?escHtml(a.pname):cfgOf(a).name;
+  return a.pname?a.pname:cfgOf(a).name; /* raw name: only ever rendered via textContent, never innerHTML */
 }
 function cineNearestBuilding(a,maxD){
   let best=null,bd=(maxD||1150)*(maxD||1150);
@@ -795,9 +795,11 @@ function startEndCinematic(opts){
   const title=document.getElementById('cineTitle');
   const sub=document.getElementById('cineSub');
   title.textContent=opts.draw?'🤝 DRAW!':(opts.won?'🏆 VICTORY!':'💤 DEFEAT');
+  /* escHtml on the remote-supplied winner name: markup in a guest's
+     player name can never execute in another player's browser */
   sub.innerHTML=opts.draw?'Nobody could split them!'
-    :winner?(cineActorName(winner)+' '+cfgOf(winner).emoji+' rules '+CITIES[selCity].name+'!')
-    :('The army holds '+CITIES[selCity].name+'… this time.');
+    :winner?(escHtml(cineActorName(winner))+' '+cfgOf(winner).emoji+' rules '+escHtml(CITIES[selCity].name)+'!')
+    :('The army holds '+escHtml(CITIES[selCity].name)+'… this time.');
   fx.classList.toggle('defeat',!opts.won&&!opts.draw);
   fx.classList.remove('hidden');
   requestAnimationFrame(()=>fx.classList.add('on'));
@@ -1147,9 +1149,11 @@ function syncScene(dt){
         const show=G.mode!=='city'&&b.alive;
         b.hpBar.visible=show;
         if(show){
+          billboardHpBar(b.hpBar);
           const frac=clamp(b.hp/b.maxhp,0,1);
-          b.hpBarFg.scale.x=Math.max(1,164*frac);
-          b.hpBarFg.position.x=-82*(1-frac);
+          /* fill origin is its left edge: scale alone shrinks it
+             from the right, pinned inside the black backing */
+          b.hpBarFg.scale.x=Math.max(.001,164*frac);
           b.hpBarFg.material.color.set(frac>.5?0x69f0ae:frac>.25?0xffd54f:0xff5252);
         }
       }
@@ -1184,7 +1188,8 @@ function syncScene(dt){
       if(e.model.tailRotor)e.model.tailRotor.rotation.x=t*40;
       if(e.model.flame){const s=.85+Math.sin(t*30+e.seed)*.3;e.model.flame.scale.set(s,1.15,s);}
       const frac=clamp(e.hp/e.maxhp,0,1);
-      e.model.hpFg.scale.x=49*frac;
+      billboardHpBar(e.model.hpFg.userData.barGroup);
+      e.model.hpFg.scale.x=Math.max(.001,49*frac);
       e.model.hpFg.material.color.set(frac>.4?0x69f0ae:0xff5252);
       e.model.stunSp.visible=e.stun>0;
       if(e.stun>0)e.model.stunSp.position.y=e.model.hpY+26+Math.sin(t*7)*4;
@@ -1252,4 +1257,3 @@ function syncScene(dt){
   updateRings(dt);
   renderer.render(scene,camera);
 }
-

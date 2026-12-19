@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — game.js: game state, battle modes, damage, attacks, CPU AI, army waves */
+/* Kaiju Rampage 3D v1.6.2 — game.js: game state, battle modes, damage, attacks, CPU AI, army waves */
 "use strict";
 /* ============ GAME STATE ============ */
 /* Modes: 'city' = City Destruction (solo, smash 80%),
@@ -193,11 +193,11 @@ function newGame(reuseScene,mpCfg){
   if(mpCfg){selMode=mpCfg.mode;selCity=mpCfg.city;
     selKaiju=mpCfg.roster[mpCfg.mySlot].kind;}
   const k=KAIJU[selKaiju],city=CITIES[selCity],mode=selMode,battle=mode!=='city';
-  if(mpCfg||!reuseScene||!sceneData)sceneData=buildScene(selCity,selKaiju,mpCfg?mpCfg.seed:null);
+  if(mpCfg||!reuseScene||!sceneData||sceneCityKey!==selCity)sceneData=buildScene(selCity,selKaiju,mpCfg?mpCfg.seed:null);
   for(const b of sceneData.buildings){
     if(b.landmark)b.maxhp=battle?1800:(b.baseMaxhp||620);
     b.hp=b.maxhp;b.alive=true;b.fire=0;b.tilt=0;b.deadT=0;b.shakeT=0;b.burnT=0;b.respawnT=0;b.timerShown=-1;
-    if(b.group){b.group.scale.set(1,1,1);b.group.rotation.set(0,0,0);b.group.visible=true;}
+    if(b.group){b.group.scale.set(b.scale||1,b.scale||1,b.scale||1);b.group.rotation.set(0,b.rot||0,0);b.group.visible=true;}
     if(b.rubble)b.rubble.visible=false;
     if(b.mat)b.mat.color.set('#ffffff');
     if(b.label)b.label.visible=false;
@@ -414,7 +414,7 @@ function collapseBuilding(b,attacker){
 }
 function respawnLandmark(b){
   b.alive=true;b.hp=b.maxhp;b.fire=0;b.tilt=0;b.deadT=0;b.burnT=0;b.respawnT=0;b.timerShown=-1;
-  if(b.group){b.group.scale.set(1,1,1);b.group.rotation.set(0,0,0);b.group.visible=true;}
+  if(b.group){b.group.scale.set(b.scale||1,b.scale||1,b.scale||1);b.group.rotation.set(0,b.rot||0,0);b.group.visible=true;}
   if(b.rubble)b.rubble.visible=false;
   if(b.mat)b.mat.color.set('#ffffff');
   if(b.timerSp)b.timerSp.visible=false;
@@ -1187,4 +1187,3 @@ function spawnJet(tgt){
   SFX.jet();
   if(tgt.isPlayer)floater(tgt.x,330,tgt.y,'✈️ Jet incoming!','#ff8a80',20);
 }
-

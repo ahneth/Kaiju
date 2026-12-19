@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — scene-setup.js: renderer, lights, material helpers */
+/* Kaiju Rampage 3D v1.6.2 — scene-setup.js: renderer, lights, material helpers */
 "use strict";
 /* ============ THREE SETUP ============ */
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -71,4 +71,3 @@ function softTex(){
   return new THREE.CanvasTexture(c);
 }
 const SOFT=softTex();
-

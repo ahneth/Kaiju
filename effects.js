@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.1 — effects.js: particles, beams, explosions */
+/* Kaiju Rampage 3D v1.6.2 — effects.js: particles, beams, explosions */
 "use strict";
 /* ============ PARTICLES / FLOATERS / BEAMS ============ */
 const PMAX=2800;
@@ -214,7 +214,7 @@ function updateRings(dt){
   }
 }
 
-/* ===== v1.5.1 stomp impact: layered shockwave rings, ground-hugging
+/* ===== v1.6.2 stomp impact: layered shockwave rings, ground-hugging
    dust, flying debris chunks and a cracked-ground decal ===== */
 const debris=[],cracks=[];
 const DEBRIS_COLORS=['#8d6e63','#a1887f','#6d4c41','#b0a49a','#795548'];
@@ -365,4 +365,3 @@ function buildProjectileMesh(p){
   }
   scene.add(g);p.mesh=g;
 }
-
