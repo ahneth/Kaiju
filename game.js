@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.4.0 — game.js: game state, battle modes, damage, attacks, CPU AI, army waves */
+/* Kaiju Rampage 3D v1.5.0 — game.js: game state, battle modes, damage, attacks, CPU AI, army waves */
 "use strict";
 /* ============ GAME STATE ============ */
 /* Modes: 'city' = City Destruction (solo, smash 80%),
@@ -38,6 +38,7 @@ function makeActor(kind,x,y,isPlayer,heading,hpMult){
     jetT:0,jetAngle:0,jetHitCd:0,dizzyT:0,chargeT:0,fireCd:0,guardFxT:0,
     charging:false,chargeStartEn:0,chargeTierShown:0,chargeSndT:0,blastT:0,blastPow:0,enDelay:0,hintCd:0,
     beams:[],ai:null,slot:-1,pname:'',isHuman:false,cpuControlled:false,
+    cineFall:0,cineFallDir:1,cineLanded:false,cineStarT:0,
     netIn:null,authX:x,authY:y,authHeading:h,netMoving:false};
 }
 /* coloured aura + icon above the head while a relic boost is active */
@@ -281,7 +282,7 @@ function newGame(reuseScene,mpCfg){
     wave:1,waveT:26,spawnT:2.2,jetT:7,kaiju:player,cpus,relics:[],
     buildings:sceneData.buildings,enemies:[],projs:[],beams:[],
     totalHp:sceneData.buildings.reduce((s,b)=>s+b.maxhp,0),
-    over:false,won:false,endPending:false,missileT:0,confettiT:0,pendingBooms:[],pieT:0,lastTickSec:-1,burnPatches:[],
+    over:false,won:false,endPending:false,missileT:0,confettiT:0,pendingBooms:[],pieT:0,lastTickSec:-1,burnPatches:[],cine:null,
     mp:!!mpCfg,mpHost:!!(mpCfg&&mpCfg.host),mySlot:mpCfg?mpCfg.mySlot:-1,
     nextId:1,dirtyBuildings:new Set(),roster:mpCfg?mpCfg.roster:null};
   intensity=1;camYaw=player.heading;
@@ -327,7 +328,7 @@ function newGame(reuseScene,mpCfg){
   showChargeHint();
   setTimeout(()=>{if(G&&G.state==='playing')SFX.roar(selKaiju);},380);
   if(battle)cpus.forEach((cpu,i)=>setTimeout(()=>{
-    if(G&&G.state==='playing'&&!cpu.dead&&cpu.cpuControlled){cpu.roarT=.8;SFX.roar(cpu.kind,.45);}
+    if(G&&G.state==='playing'&&!cpu.dead&&cpu.cpuControlled){cpu.roarT=.8;SFX.roarAt(cpu.kind,cpu.x,cpu.y,.8);}
   },1500+i*950));
   updateHUD();
 }
@@ -339,13 +340,15 @@ function showBanner(txt,dur){
   clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.classList.remove('show'),dur||1900);
 }
 function addShake(n){G.shake=Math.min(30,G.shake+n*(REDUCED?.3:1));}
+function cineActive(){return !!(G&&G.cine&&G.cine.active);}
+function cineWinner(a){return cineActive()&&a===G.cine.winner;}
 function creditScore(a,pts){
-  if(!a)return;
+  if(!a||cineActive())return; /* cinematic destruction is visual only */
   a.score+=pts;
   if(a.isPlayer)G.score=a.score;
 }
 function growCheck(a){
-  if(G.mode==='city')return;
+  if(G.mode==='city'||cineActive())return;
   const lv=Math.floor(a.buildings/5);
   if(lv>a.level){
     a.level=lv;a.maxhp+=400;a.hp=Math.min(a.maxhp,a.hp+400);
@@ -376,23 +379,28 @@ function collapseBuilding(b,attacker){
   if(b.rubble)b.rubble.visible=true;
   if(b.label)b.label.visible=false;
   if(b.hpBar)b.hpBar.visible=false;
+  const cine=cineActive();
   const pts=battle?(b.landmark?500:100):(b.landmark?1500:Math.round(b.maxhp*1.6));
-  if(attacker){
+  if(!cine&&attacker){
     creditScore(attacker,pts);
     attacker.buildings++;
     growCheck(attacker);
-  }else if(!battle)G.score+=pts;
+  }else if(!cine&&!battle)G.score+=pts;
   shakeNear(b.x,b.y,b.landmark?14:7);
-  if(typeof netEvent==='function')netEvent({k:'collapse',bid:b.id,pts:pts,
+  if(!cine&&typeof netEvent==='function')netEvent({k:'collapse',bid:b.id,pts:pts,
     slot:attacker?attacker.slot:-1});
-  floater(b.x,b.h+44,b.y,(b.landmark?'⭐ ':'')+'+'+pts,
-    battle&&attacker?cfgOf(attacker).color:(b.landmark?'#ffd23f':'#ffffff'),b.landmark?30:20);
-  if(b.landmark&&battle){
+  if(cine){
+    if(b.landmark)floater(b.x,b.h+60,b.y,'⭐ '+b.name+' DOWN!','#ffd23f',26);
+  }else{
+    floater(b.x,b.h+44,b.y,(b.landmark?'⭐ ':'')+'+'+pts,
+      battle&&attacker?cfgOf(attacker).color:(b.landmark?'#ffd23f':'#ffffff'),b.landmark?30:20);
+  }
+  if(b.landmark&&battle&&!cine){
     b.respawnT=35;
     spawnRelic(b.x,b.y);
     if(attacker&&attacker.isPlayer)showBanner(b.name+' DOWN! ⭐ Relic dropped!');
     else floater(b.x,b.h+110,b.y,'⭐ '+b.name+' DOWN!','#ffd23f',24);
-  }else if(b.landmark)showBanner(b.name+' DOWN! ⭐');
+  }else if(b.landmark&&!cine)showBanner(b.name+' DOWN! ⭐');
   /* one modest pop + dust and rubble — no chain of secondary explosions */
   burst(b.x,b.h*.45,b.y,b.landmark?56:34,[b.color,shadeHex(b.color,.7),'#8d6e63','#b0bec5','#ffd54f'],320,1.4,270);
   explodeAt(b.x,b.h*.32,b.y,b.landmark?1:.6);
@@ -422,10 +430,10 @@ function damageEnemy(e,dmg,attacker){
   if(e.hp<=0){
     e.dead=true;
     const pts=G.mode==='city'?(e.kind==='jet'?400:e.kind==='heli'?300:200):75;
-    if(attacker){creditScore(attacker,pts);attacker.kills++;if(attacker.isPlayer)G.kills=attacker.kills;}
-    else if(G.mode==='city'){G.kills++;G.score+=pts;}
-    floater(e.x,(e.alt||30)+56,e.y,'+'+pts,'#81d4fa',20);
-    if(typeof netEvent==='function')netEvent({k:'enemyDown',x:Math.round(e.x),y:Math.round(e.y),alt:Math.round(e.alt||30)});
+    if(!cineActive()&&attacker){creditScore(attacker,pts);attacker.kills++;if(attacker.isPlayer)G.kills=attacker.kills;}
+    else if(!cineActive()&&G.mode==='city'){G.kills++;G.score+=pts;}
+    if(!cineActive())floater(e.x,(e.alt||30)+56,e.y,'+'+pts,'#81d4fa',20);
+    if(!cineActive()&&typeof netEvent==='function')netEvent({k:'enemyDown',x:Math.round(e.x),y:Math.round(e.y),alt:Math.round(e.alt||30)});
     burst(e.x,e.alt||36,e.y,64,['#ff7043','#ffb74d','#546e7a','#ffd54f'],380,1.5,320);
     explodeAt(e.x,(e.alt||36)+8,e.y,1.05);
     scheduleBoom(.3,e.x+rnd(-30,30),30,e.y+rnd(-30,30),.75);
@@ -456,7 +464,7 @@ function hurtActor(a,dmg,attacker){
   if(a.isPlayer&&Math.random()<.4)SFX.hurt(a.kind);
   if(a.hp>0)return;
   a.hp=0;a.dead=true;a.beamOn=false;a.beams=[];a.lift=null;a.alt=0;a.charging=false;a.chargeT=0;a.blastT=0;
-  shakeNear(a.x,a.y,30);SFX.boom(true);SFX.roar(a.kind);
+  shakeNear(a.x,a.y,30);SFX.boom(true);SFX.roarAt(a.kind,a.x,a.y,1);
   burst(a.x,110,a.y,140,['#ffd54f','#ff7043','#ffffff'],460,2.1,400);
   explodeAt(a.x,110,a.y,1.8);scheduleBoom(.35,a.x,60,a.y,1.2);
   dust(a.x,a.y,44,true,20);
@@ -475,7 +483,7 @@ function hurtActor(a,dmg,attacker){
         G.endPending=true;
         const winner=alive[0]||a;
         setTimeout(()=>{if(G===g&&!G.over&&typeof netEndGame==='function')
-          netEndGame(winner.slot,G.mode==='vs'?'ko':'last');},1500);
+          netEndGame(winner.slot,G.mode==='vs'?'ko':'last');},800);
       }
     }
     return;
@@ -485,23 +493,23 @@ function hurtActor(a,dmg,attacker){
       setTimeout(()=>{if(G!==g||G.over)return;
         if(G.mode==='city')endGame(false);
         else if(G.mode==='vs')endBattle(false,'💤 YOU ARE DOWN…',
-          'CPU '+cfgOf(G.cpus[0]).name+' wins the duel! Grab more relics and stomp again!');
+          'CPU '+cfgOf(G.cpus[0]).name+' wins the duel! Grab more relics and stomp again!',G.cpus[0]);
         else{
           const alive=G.cpus.filter(c=>!c.dead).sort((x,y)=>y.score-x.score);
           const winner=alive[0]||G.cpus.slice().sort((x,y)=>y.score-x.score)[0];
           endBattle(false,'💤 YOU ARE OUT!',
-            cfgOf(winner).name+' takes the crown this time. Final scores:');
+            cfgOf(winner).name+' takes the crown this time. Final scores:',winner);
         }
-      },1500);}
+      },800);}
   }else if(G.mode==='vs'){
     if(!G.endPending){G.endPending=true;
       setTimeout(()=>{if(G===g&&!G.over)endBattle(true,'🏆 YOU WIN THE DUEL!',
-        'CPU '+cfgOf(a).name+' is down! '+cfgOf(G.kaiju).name+' is the king of '+CITIES[selCity].name+'!');},1300);}
+        'CPU '+cfgOf(a).name+' is down! '+cfgOf(G.kaiju).name+' is the king of '+CITIES[selCity].name+'!',G.kaiju);},800);}
   }else if(G.mode==='royale'){
     showBanner('💥 '+cfgOf(a).name+' IS OUT!');
     if(G.cpus.every(c=>c.dead)&&!G.endPending){G.endPending=true;
       setTimeout(()=>{if(G===g&&!G.over)endBattle(true,'👑 LAST KAIJU STANDING!',
-        'All rivals are down — '+cfgOf(G.kaiju).name+' wins the Battle Royale!');},1300);}
+        'All rivals are down — '+cfgOf(G.kaiju).name+' wins the Battle Royale!',G.kaiju);},800);}
   }
 }
 function hurtKaiju(dmg,attacker){hurtActor(G.kaiju,dmg,attacker);}
@@ -570,7 +578,7 @@ function updateRelics(dt){
 /* ============ ATTACKS ============ */
 function doStomp(a){
   a=a||(G&&G.kaiju);
-  if(!G||!a||a.stompCd>0||a.dead||a.stunT>0||a.lift||a.jetT>0||a.charging||G.over)return;
+  if(!G||!a||a.stompCd>0||a.dead||a.stunT>0||a.lift||a.jetT>0||a.charging||(G.over&&!cineWinner(a)))return;
   const cfg=cfgOf(a);
   a.stompCd=.85;a.stompT=a.kind==='gamera'?.45:.32;
   if(typeof netEvent==='function')netEvent({k:'stomp',slot:a.slot,x:Math.round(a.x),y:Math.round(a.y)});
@@ -584,7 +592,7 @@ function doStomp(a){
   for(const e of G.enemies)if(!e.dead&&e.kind==='tank'&&dist2(e.x,e.y,a.x,a.y)<cfg.stompR*cfg.stompR)
     damageEnemy(e,90*atkMult(a),a);
   for(const o of allActors()){
-    if(o===a||o.dead)continue;
+    if(o===a||o.dead||cineActive())continue;
     const d=Math.hypot(o.x-a.x,o.y-a.y);
     if(d<cfg.stompR+55){
       hurtActor(o,85*atkMult(a),a);
@@ -595,15 +603,15 @@ function doStomp(a){
 }
 function doSpecial(a){
   a=a||(G&&G.kaiju);
-  if(!G||!a||a.roarCd>0||a.dead||a.stunT>0||a.lift||a.jetT>0||a.charging||G.over)return;
+  if(!G||!a||a.roarCd>0||a.dead||a.stunT>0||a.lift||a.jetT>0||a.charging||(G.over&&!cineWinner(a)))return;
   if(typeof netEvent==='function')netEvent({k:'special',slot:a.slot,kind:a.kind,
     x:Math.round(a.x),y:Math.round(a.y)});
-  if(a.kind==='mecha'){SFX.roar('mecha',.7);fireMissileBarrage(a);return;}
+  if(a.kind==='mecha'){SFX.roarAt('mecha',a.x,a.y,.85);fireMissileBarrage(a);return;}
   if(a.kind==='ghidorah'){doAntiGrav(a);return;}
   if(a.kind==='gamera'){doJetSpin(a);return;}
   const cfg=cfgOf(a);
   a.roarCd=cfg.specialCd;a.roarT=.8;
-  SFX.roar('godzilla');shakeNear(a.x,a.y,11);
+  SFX.roarAt('godzilla',a.x,a.y,1);shakeNear(a.x,a.y,11);
   /* layered shockwave: air shells + ground rings rolling out one after another */
   spawnRing(a.x,120,a.y,365,'#7fc4ff',true,0);
   spawnRing(a.x,120,a.y,470,'#bfe8ff',true,.16);
@@ -621,7 +629,7 @@ function doSpecial(a){
   for(const e of G.enemies)if(!e.dead&&dist2(e.x,e.y,a.x,a.y)<360*360){e.stun=2.6;damageEnemy(e,26*atkMult(a),a);}
   for(const b of G.buildings)if(b.alive&&dist2(b.x,b.y,a.x,a.y)<260*260)damageBuilding(b,20,b.x,b.h*.5,b.y,a);
   for(const o of allActors()){
-    if(o===a||o.dead)continue;
+    if(o===a||o.dead||cineActive())continue;
     const d=Math.hypot(o.x-a.x,o.y-a.y);
     if(d<395){
       hurtActor(o,55*atkMult(a),a);
@@ -637,11 +645,11 @@ function doAntiGrav(a){
   const victims=G.enemies.filter(e=>!e.dead&&!e.ag&&dist2(e.x,e.y,a.x,a.y)<R*R);
   let kaijuVictim=null,kd=1e12;
   for(const o of allActors()){
-    if(o===a||o.dead||o.lift)continue;
+    if(o===a||o.dead||o.lift||cineActive())continue;
     const d=dist2(o.x,o.y,a.x,a.y);
     if(d<R*R&&d<kd){kd=d;kaijuVictim=o;}
   }
-  if(!victims.length&&!kaijuVictim){
+  if(!victims.length&&!kaijuVictim&&!cineActive()){
     if(a.isPlayer){floater(a.x,300,a.y,'No enemies in range! 🌀','#ffd54f',22);SFX.pop();}
     return;
   }
@@ -651,6 +659,9 @@ function doAntiGrav(a){
   spawnRing(a.x,4,a.y,R,'#c88cff',false);
   spawnRing(a.x,4,a.y,R*.62,'#ffffff',false);
   floater(a.x,330,a.y,'ANTI-GRAVITY! 🌀','#ffd54f',32);
+  if(cineActive())for(const b of G.buildings)
+    if(b.alive&&dist2(b.x,b.y,a.x,a.y)<430*430)
+      damageBuilding(b,95,b.x,b.h*.45,b.y,a);
   for(let i=0;i<70;i++){ /* debris spirals up inside the field */
     const ang=rnd(0,Math.PI*2),rr=rnd(60,R*.92);
     spawnP(a.x+Math.cos(ang)*rr,rnd(6,60),a.y+Math.sin(ang)*rr,
@@ -834,7 +845,7 @@ function chargeTier(pow){return pow>=.99?4:pow>=.67?3:pow>=.34?2:1;}
 const TIER_LABEL=['','Lv1','Lv2','Lv3','FULL!'];
 function nearPlayer(a){return a.isPlayer||Math.hypot(a.x-G.kaiju.x,a.y-G.kaiju.y)<860;}
 function startCharge(a){
-  if(!G||a.dead||a.charging||a.blastT>0||a.fireCd>0||a.stunT>0||a.lift||a.jetT>0||G.over)return false;
+  if(!G||a.dead||a.charging||a.blastT>0||a.fireCd>0||a.stunT>0||a.lift||a.jetT>0||(G.over&&!cineWinner(a)))return false;
   if(a.en<BEAM_MIN_COST){
     if(a.isPlayer&&a.hintCd<=0){a.hintCd=1.4;
       floater(a.x,320,a.y,'⚡ beam energy charging…','#9fd8ff',21);SFX.pop();}
@@ -902,7 +913,7 @@ function tickCharge(a,dt){
 }
 function fireMissileBarrage(a){
   const cfg=cfgOf(a);
-  const kaijuTargets=allActors().filter(o=>o!==a&&!o.dead)
+  const kaijuTargets=cineActive()?[]:allActors().filter(o=>o!==a&&!o.dead)
     .sort((x,y)=>dist2(x.x,x.y,a.x,a.y)-dist2(y.x,y.y,a.x,a.y));
   const enemies=G.enemies.filter(e=>!e.dead)
     .sort((x,y)=>dist2(x.x,x.y,a.x,a.y)-dist2(y.x,y.y,a.x,a.y));
@@ -920,7 +931,7 @@ function fireMissileBarrage(a){
       kind:'missile',friendly:true,t:0,delay:i*.09,dmg:78,owner:a,
       targetKaiju:kaijuTargets.length?kaijuTargets[i%kaijuTargets.length]:null,
       target:(!kaijuTargets.length&&enemies.length)?enemies[i%enemies.length]:null,
-      targetB:(!kaijuTargets.length&&!enemies.length)?buildings[i%buildings.length]:null};
+      targetB:(!kaijuTargets.length&&!enemies.length)?buildings[i%buildings.length]:(cineActive()&&buildings.length?buildings[i%buildings.length]:null),cine:cineActive()};
     buildProjectileMesh(p);p.mesh.visible=false;G.projs.push(p);
     setTimeout(()=>SFX.missile(),i*90);
   }
@@ -931,13 +942,13 @@ function fireMissileBarrage(a){
    releaseCharge). It arcs, explodes with splash damage and leaves
    a burning patch that lasts longer the bigger the charge. */
 function fireFireball(a,pow){
-  if(!G||a.dead||a.jetT>0||G.over)return;
+  if(!G||a.dead||a.jetT>0||(G.over&&!cineWinner(a)))return;
   const n=clamp(pow,0,1),cfg=cfgOf(a);
   a.fireCd=.55;a.roarT=Math.max(a.roarT,.35);
   const p={x:a.x+a.dirX*62,h:(a.model?a.model.mouthY:142)*cfg.scale+(a.alt||0),y:a.y+a.dirY*62,
     vx:a.dirX*(505+175*n),vh:100+70*n,vy:a.dirY*(505+175*n),
     kind:'fireball',friendly:true,t:0,owner:a,charge:n,
-    dmg:(95+335*n)*atkMult(a),splash:122+155*n,size:.72+n*1.05};
+    dmg:(95+335*n)*atkMult(a),splash:122+155*n,size:.72+n*1.05,cine:cineActive()};
   buildProjectileMesh(p);G.projs.push(p);
   SFX.fireball(n>.55);shakeNear(a.x,a.y,4+n*7);
   burst(p.x,p.h,p.y,22,['#ff7043','#ffb74d','#ffe082'],270,0.7,190);
@@ -955,7 +966,7 @@ function explodeFireball(p){
   for(const e of G.enemies)if(!e.dead&&dist2(e.x,e.y,p.x,p.y)<R*R&&Math.abs((e.alt||30)-p.h)<190)
     damageEnemy(e,p.dmg*.9,p.owner);
   for(const o of allActors())
-    if(o!==p.owner&&!o.dead&&dist2(o.x,o.y,p.x,p.y)<(R+18)*(R+18))
+    if(!cineActive()&&o!==p.owner&&!o.dead&&dist2(o.x,o.y,p.x,p.y)<(R+18)*(R+18))
       hurtActor(o,p.dmg*.62,p.owner);
   /* burning patch left on the ground */
   const mesh=new THREE.Mesh(new THREE.CircleGeometry(R*.72,26),
@@ -994,7 +1005,7 @@ function updateBurnPatches(dt){
 function doJetSpin(a){
   const cfg=cfgOf(a);
   a.roarCd=cfg.specialCd;a.jetT=3;a.jetHitCd=0;cancelCharge(a,false);a.beamOn=false;a.beams=[];a.blastT=0;
-  SFX.roar('gamera',.75);SFX.jetSpin();shakeNear(a.x,a.y,9);
+  SFX.roarAt('gamera',a.x,a.y,.9);SFX.jetSpin();shakeNear(a.x,a.y,9);
   floater(a.x,340,a.y,'🌀 JET SPIN!','#ffb74d',32);
   spawnRing(a.x,4,a.y,240,'#ff8a3c',false);
   burst(a.x,80,a.y,44,['#ff7043','#ffb74d','#ffe082','#a5d6a7'],340,1,260);
@@ -1017,7 +1028,7 @@ function tickJetSpin(a,dt){
       damageEnemy(e,74*atkMult(a),a);
     }
     for(const o of allActors()){
-      if(o===a||o.dead)continue;
+      if(o===a||o.dead||cineActive())continue;
       const d=Math.hypot(o.x-a.x,o.y-a.y);
       if(d<152){
         hurtActor(o,66*atkMult(a),a);
@@ -1079,7 +1090,7 @@ function updateCPU(a,dt){
   /* occasional CPU cry when close enough to hear */
   ai.roarT-=dt;
   if(ai.roarT<=0){ai.roarT=rnd(15,27);
-    if(Math.hypot(a.x-G.kaiju.x,a.y-G.kaiju.y)<920){a.roarT=.8;SFX.roar(a.kind,.5);}}
+    if(Math.hypot(a.x-G.kaiju.x,a.y-G.kaiju.y)<1250){a.roarT=.8;SFX.roarAt(a.kind,a.x,a.y,.85);}}
   ai.think-=dt;ai.beamCd-=dt;ai.strafeT-=dt;
   if(ai.strafeT<=0){ai.strafeT=rnd(2,4);ai.strafe*=-1;}
   const targetBad=!ai.target||

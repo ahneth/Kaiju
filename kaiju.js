@@ -1,14 +1,20 @@
-/* Kaiju Rampage 3D v1.4.0 — kaiju.js: SD kaiju models */
+/* Kaiju Rampage 3D v1.5.0 — kaiju.js: SD kaiju models */
 "use strict";
 /* ============ SD KAIJU MODELS ============ */
 function addEyes(p,y,z,spread,s,eyeCol,glow){
   const refs={};
+  const xEyes=new THREE.Group();xEyes.visible=false;p.add(xEyes);
   for(const sx of[-1,1]){
     const e=sph(p,eyeCol||'#1c2430',sx*spread,y,z,6.6*s,8.8*s,4*s,.3);
     if(glow){e.material=mat(eyeCol,.3,0,{emissive:new THREE.Color(eyeCol),emissiveIntensity:1.5});}
     sph(p,'#ffffff',sx*spread+2.4*s,y+3.2*s,z+3.4*s,2.5*s,2.5*s,1.6*s,.3);
     sph(p,'#ff8fab',sx*(spread+13*s),y-11*s,z-2*s,8.6*s,5.2*s,3.4*s,.7);
+    for(const rz of[-.72,.72]){ /* dizzy X over each eye, shown when down */
+      const bar=box(xEyes,'#263238',sx*spread,y,z+5.2*s,17*s,3.6*s,2.4*s,0,0,rz,.5);
+      bar.castShadow=false;
+    }
   }
+  p.userData.eyeXs=xEyes;
   return refs;
 }
 function addMouth(p,x,y,z,s){
@@ -272,6 +278,9 @@ function animateKaiju(R,t,moving,walk,opts){
   if(tuck>0)bob+=tuck*30; /* jet spin hovers */
   const squash=opts.stompT>0?1-Math.sin((.32-opts.stompT)/.32*Math.PI)*.15:1;
   const happy=opts.happy?Math.abs(Math.sin(t*6))*16:0;
+  const collapse=opts.collapse||0;
+  if(collapse>0&&collapse<1)bob-=Math.sin(collapse*Math.PI)*13; /* knees buckle */
+  if(opts.down)bob+=Math.sin(t*1.55)*2.4; /* weak breathing while down */
   R.body.position.y=bob+happy;
   if(R.kind==='gamera'){
     R.body.rotation.y=(opts.spinAngle||0)*tuck;
@@ -305,13 +314,27 @@ function animateKaiju(R,t,moving,walk,opts){
         gl.scale.set(cs,cs,cs);}
     }
   }
-  R.body.scale.set(2-squash>1.12?1.12:1+(1-squash)*.7,squash,1+(1-squash)*.7);
+  const breathe=opts.down?1+Math.sin(t*1.55)*.028:1;
+  R.body.scale.set(2-squash>1.12?1.12:1+(1-squash)*.7,squash*breathe,1+(1-squash)*.7);
   const swing=moving?Math.sin(walk)*.62:Math.sin(t*2.2)*.05;
-  if(R.legL){R.legL.rotation.x=swing;R.legR.rotation.x=-swing;}
+  if(R.legL){
+    if(collapse>0){ /* legs fold, then sprawl */
+      R.legL.rotation.x=lerp(swing,-.85,collapse);
+      R.legR.rotation.x=lerp(-swing,.55,collapse);
+    }else{R.legL.rotation.x=swing;R.legR.rotation.x=-swing;}
+  }
   if(R.armL){const base=R.kind==='mecha'?.22:.5;
-    R.armL.rotation.x=-swing*.8;R.armR.rotation.x=swing*.8;
-    R.armL.rotation.z=base+(opts.roarT>0?.55:0);
-    R.armR.rotation.z=-base-(opts.roarT>0?.55:0);}
+    if(collapse>0){ /* arms flail for balance, then droop */
+      const flail=Math.sin(t*7.5)*.55*(1-collapse);
+      R.armL.rotation.x=lerp(-swing*.8,-.5+flail,collapse);
+      R.armR.rotation.x=lerp(swing*.8,.45-flail,collapse);
+      R.armL.rotation.z=base+collapse*.85+flail*.4;
+      R.armR.rotation.z=-base-collapse*.85+flail*.4;
+    }else{
+      R.armL.rotation.x=-swing*.8;R.armR.rotation.x=swing*.8;
+      R.armL.rotation.z=base+(opts.roarT>0?.55:0);
+      R.armR.rotation.z=-base-(opts.roarT>0?.55:0);
+    }}
   if(R.tail)R.tail.rotation.y=Math.sin(t*(moving?4.4:2.6))*.24;
   if(R.tail2)R.tail2.rotation.y=Math.sin(t*(moving?4.4:2.6)+1.6)*.24;
   for(const w of R.wings)w.g.rotation.z=w.sx*(.18+Math.sin(t*(moving?10:4.6))*.38);
@@ -322,11 +345,14 @@ function animateKaiju(R,t,moving,walk,opts){
       h.position.y=b.y+Math.cos(t*3.1+b.ph)*5;
       h.rotation.y=Math.sin(t*1.8+b.ph)*.22;
     }else{
-      h.rotation.x=(opts.roarT>0?-.34:0)+(opts.beamOn?.1:0)+Math.sin(t*2.2)*.03;
+      h.rotation.x=(opts.roarT>0?-.34:0)+(opts.beamOn?.1:0)+Math.sin(t*2.2)*.03
+        +collapse*.38; /* head droops as it goes down */
       h.rotation.y=Math.sin(t*1.4)*.07;
+      h.rotation.z=collapse*Math.sin(t*3.2)*.1*(1-collapse)+collapse*.22;
     }
+    if(h.userData.eyeXs)h.userData.eyeXs.visible=!!opts.down;
   });
-  const mouthOpen=opts.roarT>0||opts.beamOn||(opts.charge||0)>0||opts.dizzy;
+  const mouthOpen=opts.roarT>0||opts.beamOn||(opts.charge||0)>0||opts.dizzy||opts.down;
   const mouths=R.kind==='ghidorah'?R.heads.map(h=>h.userData.mouth):[R.mouth];
   for(const m of mouths){if(!m)continue;
     m.open.visible=!!mouthOpen;m.smile.visible=!mouthOpen;

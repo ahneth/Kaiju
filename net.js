@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.4.0 — net.js: PeerJS multiplayer.
+/* Kaiju Rampage 3D v1.5.0 — net.js: PeerJS multiplayer.
    Host-authoritative: the host runs the real simulation (army,
    buildings, landmarks, relics, damage, score, timer). Guests send
    inputs (move direction + beam held, ~15x/sec, plus stomp/special
@@ -24,14 +24,14 @@ const NET_CONFIG={
   host:null,port:null,path:null,secure:null,key:null,
   iceServers:null
 };
-const GAME_VER='1.4.0';
+const GAME_VER='1.5.0';
 const NET={
   peer:null,isHost:false,inRoom:false,playing:false,code:'',
   mySlot:-1,name:'',kind:'godzilla',ready:false,
   roster:[null,null,null,null], /* host: entries may hold .conn; guest: mirror */
   hostConn:null,settings:{mode:'royale',city:'nyc'},
   pingMs:null,pingTimer:0,snapTimer:0,inputTimer:0,lastBeamSent:null,
-  suppressBannerUntil:0,joinTimeout:null,starting:false
+  suppressBannerUntil:0,joinTimeout:null,starting:false,pendingInvite:null
 };
 const CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; /* no I/L/O/0/1 mix-ups */
 function makeRoomCode(){
@@ -83,6 +83,7 @@ function netShowMpScreen(){
   mpStatus('');
 }
 function showLobbyScreen(){
+  clearCinematic();
   document.getElementById('menu').classList.remove('hidden');
   document.getElementById('hud').classList.add('hidden');
   document.getElementById('overMenu').classList.add('hidden');
@@ -420,6 +421,7 @@ function guestHostGone(txt){
   const wasPlaying=NET.playing;
   netCleanupPeer();
   NET.inRoom=false;NET.playing=false;NET.mySlot=-1;
+  clearCinematic();
   clearEntities();G=null;stopBGM();beamHeld=false;
   document.getElementById('hud').classList.add('hidden');
   document.getElementById('pingPill').classList.add('hidden');
@@ -485,6 +487,7 @@ function netHostStart(){
 }
 function startMpGame(cfg){
   if(!cfg||!Array.isArray(cfg.roster))return;
+  clearCinematic();
   initAudio();
   NET.playing=true;NET.starting=true;
   NET.suppressBannerUntil=performance.now()+1600;
@@ -506,7 +509,8 @@ function startMpGame(cfg){
 }
 function returnToLobby(){
   NET.playing=false;NET.ready=false;
-  clearEntities();G=null;stopBGM();beamHeld=false;hideChargeHint();
+  clearCinematic();
+  clearEntities();G=null;beamHeld=false;hideChargeHint();
   document.getElementById('pingPill').classList.add('hidden');
   if(NET.isHost){
     for(const r of NET.roster)if(r)r.ready=false;
@@ -526,11 +530,11 @@ function netRematch(){
 
 /* ---------- host -> guests: events + snapshots ---------- */
 function netEvent(ev){
-  if(!NET.isHost||!NET.playing||NET.starting)return;
+  if(!NET.isHost||!NET.playing||NET.starting||(G&&G.over))return; /* cinematic is local-only */
   netBroadcast({t:'ev',ev:ev});
 }
 function netBannerHook(txt,dur){
-  if(!NET.isHost||!NET.playing||NET.starting)return;
+  if(!NET.isHost||!NET.playing||NET.starting||(G&&G.over))return;
   if(performance.now()<NET.suppressBannerUntil)return;
   if(/for 14s!$/.test(txt)||/^(💚|⚔️|💨|🛡️) [A-Z ]+!$/.test(txt))return; /* personal relic banner */
   netBroadcast({t:'ev',ev:{k:'banner',txt:String(txt).slice(0,80),dur:dur||1900}});
@@ -575,7 +579,7 @@ function buildSnapshot(){
 /* ---------- guest: apply snapshot ---------- */
 const guestMaps={enemies:new Map(),projs:new Map(),relics:new Map()};
 function applySnapshot(s){
-  if(!G||!G.mp||G.mpHost||!s||!Array.isArray(s.actors))return;
+  if(!G||!G.mp||G.mpHost||G.over||!s||!Array.isArray(s.actors))return; /* local cinematic after end */
   for(const sa of s.actors){
     const a=actorBySlot(sa.slot);if(!a)continue;
     a.authX=sa.x;a.authY=sa.y;a.authHeading=sa.h;
@@ -679,7 +683,7 @@ function applySnapshot(s){
 /* ---------- guest: replay effect events ---------- */
 function nearMe(x,y,d){return !G||Math.hypot(x-G.kaiju.x,y-G.kaiju.y)<(d||900);}
 function applyNetEvent(ev){
-  if(!G||!G.mp||G.mpHost||!ev||typeof ev.k!=='string')return;
+  if(!G||!G.mp||G.mpHost||G.over||!ev||typeof ev.k!=='string')return;
   const a=ev.slot!=null?actorBySlot(ev.slot):null;
   const mine=a&&a.isPlayer;
   switch(ev.k){
@@ -704,7 +708,7 @@ function applyNetEvent(ev){
         spawnFlash(a.x,150,a.y,330,'#8fd0ff');
         dust(a.x,a.y,20,true,10);
         floater(a.x,290,a.y,'ROAAAR! 📣','#8fd0ff',30);
-        if(nearMe(a.x,a.y,1100))SFX.roar('godzilla',.8);
+        SFX.roarAt('godzilla',a.x,a.y,.95);
       }else if(ev.kind==='ghidorah'){
         spawnRing(a.x,150,a.y,500,'#ffd54f',true);
         spawnRing(a.x,4,a.y,500,'#c88cff',false);
@@ -712,12 +716,12 @@ function applyNetEvent(ev){
         if(nearMe(a.x,a.y,1100))SFX.antigrav();
       }else if(ev.kind==='mecha'){
         floater(a.x,320,a.y,'MISSILE BARRAGE! 🚀','#dfe9ef',30);
-        if(nearMe(a.x,a.y,1100))SFX.roar('mecha',.7);
+        SFX.roarAt('mecha',a.x,a.y,.85);
       }else if(ev.kind==='gamera'){
         floater(a.x,340,a.y,'🌀 JET SPIN!','#ffb74d',32);
         spawnRing(a.x,4,a.y,240,'#ff8a3c',false);
         burst(a.x,80,a.y,44,['#ff7043','#ffb74d','#ffe082','#a5d6a7'],340,1,260);
-        if(nearMe(a.x,a.y,1100)){SFX.roar('gamera',.7);SFX.jetSpin();}
+        SFX.roarAt('gamera',a.x,a.y,.85);SFX.jetSpin();
       }
       shakeNear(a.x,a.y,8);
       break;}
@@ -775,7 +779,7 @@ function applyNetEvent(ev){
         burst(a.x,110,a.y,140,['#ffd54f','#ff7043','#ffffff'],460,2.1,400);
         explodeAt(a.x,110,a.y,1.8);dust(a.x,a.y,44,true,20);
         SFX.boom(true);
-        if(nearMe(a.x,a.y,1400))SFX.roar(a.kind,.8);
+        SFX.roarAt(a.kind,a.x,a.y,1);
         shakeNear(a.x,a.y,26);
         if(mine)showBanner('💤 YOU ARE OUT — watching the rest!',3000);
       }
@@ -850,6 +854,8 @@ function guestReleaseCharge(a){
 }
 function guestUpdate(dt){
   const k=G.kaiju,cfg=cfgOf(k);G.time+=dt;
+  const cine=cineActive();
+  if(cine)updateCinematic(dt);
   if(keys['q'])camYaw+=dt*1.9;
   if(keys['e'])camYaw-=dt*1.9;
   if(G.mode==='royale'&&!G.over){
@@ -861,7 +867,7 @@ function guestUpdate(dt){
   const inp=readMoveInput();
   let vx=inp.vx,vz=inp.vz,mag=inp.mag;
   if(k.jetT>0&&mag<=.1){vx=Math.sin(k.heading);vz=Math.cos(k.heading);mag=1;}
-  k.moving=mag>.1&&!k.dead&&!G.over&&k.stunT<=0&&!k.lift;
+  if(!cine)k.moving=mag>.1&&!k.dead&&!G.over&&k.stunT<=0&&!k.lift;
   if(k.moving){
     k.heading=angLerp(k.heading,Math.atan2(vx,vz),dt*(k.jetT>0?4.2:8));
     const sp=(k.jetT>0?465:cfg.speed)*spdMult(k)*(k.charging?.38:(k.blastT>0?.5:1))*mag;
@@ -872,27 +878,27 @@ function guestUpdate(dt){
     k.stepT-=dt;
     if(k.stepT<=0){k.stepT=.42;if(k.jetT<=0)SFX.stomp();dust(k.x,k.y,3,false,8);addShake(k.jetT>0?.7:1.6);}
   }
-  if(k.authX!=null&&!k.dead){
+  if(!cine&&k.authX!=null&&!k.dead){
     const ex=k.authX-k.x,ey=k.authY-k.y,d=Math.hypot(ex,ey);
     if(d>260){k.x=k.authX;k.y=k.authY;}
     else if(d>4){const f=Math.min(1,dt*3.2);k.x+=ex*f;k.y+=ey*f;}
   }
   /* own beam charge (visual + energy; host does the damage) */
   const held=(beamHeld||keys['j'])&&!k.dead&&!G.over&&k.stunT<=0&&!k.lift&&k.jetT<=0;
-  if(held&&!k.charging)startCharge(k);
-  else if(!held&&k.charging){
+  if(!cine&&held&&!k.charging)startCharge(k);
+  else if(!cine&&!held&&k.charging){
     if(k.dead||k.stunT>0||k.lift||k.jetT>0||G.over)cancelCharge(k,false);
     else guestReleaseCharge(k);
   }
   tickCharge(k,dt);
-  k.alt=lerp(k.alt||0,k.altTarget||0,Math.min(1,dt*9));
+  if(!cine)k.alt=lerp(k.alt||0,k.altTarget||0,Math.min(1,dt*9));
   if(k.jetT>0){
     k.jetT-=dt;
     if(k.jetT<=0){k.jetT=0;k.dizzyT=.95;k.roarT=.5;
       dust(k.x,k.y,30,true,10);
       floater(k.x,330,k.y,'💫 dizzy…','#a5d6a7',24);}
   }
-  if((k.charging||k.blastT>0)&&!k.dead){
+  if(!cine&&(k.charging||k.blastT>0)&&!k.dead){
     const foe=nearestOf(allActors(),k,o=>o!==k&&!o.dead);
     if(foe&&foe.d<680){
       const want=Math.atan2(foe.o.x-k.x,foe.o.y-k.y);
@@ -909,7 +915,7 @@ function guestUpdate(dt){
     a.stompT=Math.max(0,a.stompT-dt);a.dizzyT=Math.max(0,a.dizzyT-dt);
     a.fireCd=Math.max(0,a.fireCd-dt);a.hintCd=Math.max(0,a.hintCd-dt);
     a.enDelay=Math.max(0,a.enDelay-dt);
-    if(a.dead)a.fallT=Math.min(1,a.fallT+dt*.8);
+    if(a.dead)a.fallT=Math.min(1,a.fallT+dt/2.8);
     if(a.jetT>0){a.jetAngle+=dt*23;
       if(Math.random()<dt*40)
         spawnP(a.x+rnd(-70,70),rnd(24,90),a.y+rnd(-70,70),rnd(-120,120),rnd(10,80),rnd(-120,120),
@@ -921,10 +927,10 @@ function guestUpdate(dt){
       a.beams=makeBeams(a,hit);a.beamOn=true;
       burst(hit.ex,84,hit.ey,Math.round(6+(a.blastPow||0)*13),
         [cfgOf(a).beamColor,'#ffffff','#ffb74d'],300,.65,240);
-      if(a.isPlayer)addShake(.8+(a.blastPow||0)*2.2);
+      if(a.isPlayer||cineWinner(a))addShake(.8+(a.blastPow||0)*2.2);
       if(a.blastT<=0){a.blastT=0;a.beamOn=false;a.beams=[];a.blastPow=0;}
     }else{a.beamOn=false;a.beams=[];}
-    if(!a.isPlayer){
+    if(!a.isPlayer&&!cine){
       const f=Math.min(1,dt*11);
       if(a.authX!=null){
         const d=Math.hypot(a.authX-a.x,a.authY-a.y);
@@ -952,15 +958,22 @@ function guestUpdate(dt){
   }
   /* enemies + projectiles: interpolate/extrapolate between snapshots */
   for(const e of G.enemies){
+    if(cine){if(!e.dead)cineFleeEnemy(e,dt);continue;}
     if(e.authX!=null){
       const f=Math.min(1,dt*10);
       e.x+=(e.authX-e.x)*f;e.y+=(e.authY-e.y)*f;
     }
   }
+  if(cine)G.enemies=G.enemies.filter(e=>!e.dead);
   for(const p of G.projs){
     p.t+=dt;
+    if(p.cine&&p.kind==='fireball')p.vh-=295*dt;
+    if(p.cine&&p.kind==='missile'&&p.delay>0){p.delay-=dt;continue;}
+    if(p.cine&&p.mesh)p.mesh.visible=true;
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;
     if(p.kind==='fireball')fireP(p.x,p.h,p.y,3);
+    if(p.cine&&p.kind==='missile')
+      spawnP(p.x,p.h,p.y,rnd(-14,14),rnd(-8,20),rnd(-14,14),.55,'#e8e8e8',-16,true);
     if(p.mesh){
       p.mesh.position.set(p.x-WORLD.w/2,p.h,p.y-WORLD.h/2);
       _v1.set(p.x+p.vx-WORLD.w/2,p.h+p.vh,p.y+p.vy-WORLD.h/2);
@@ -1033,7 +1046,7 @@ function applyNetEventSelfSpecial(k){
     spawnFlash(k.x,150,k.y,330,'#8fd0ff');
     dust(k.x,k.y,20,true,10);
     floater(k.x,290,k.y,'ROAAAR! 📣','#8fd0ff',30);
-    SFX.roar('godzilla');
+    SFX.roarAt('godzilla',k.x,k.y,1);
   }else if(k.kind==='ghidorah'){
     spawnRing(k.x,150,k.y,500,'#ffd54f',true);
     spawnRing(k.x,4,k.y,500,'#c88cff',false);
@@ -1041,11 +1054,11 @@ function applyNetEventSelfSpecial(k){
     SFX.antigrav();
   }else if(k.kind==='mecha'){
     floater(k.x,320,k.y,'MISSILE BARRAGE! 🚀','#dfe9ef',30);
-    SFX.roar('mecha',.7);
+    SFX.roarAt('mecha',k.x,k.y,.85);
   }else if(k.kind==='gamera'){
     floater(k.x,340,k.y,'🌀 JET SPIN!','#ffb74d',32);
     spawnRing(k.x,4,k.y,240,'#ff8a3c',false);
-    SFX.roar('gamera',.75);SFX.jetSpin();
+    SFX.roarAt('gamera',k.x,k.y,.9);SFX.jetSpin();
     k.jetT=Math.max(k.jetT,2.6); /* host snapshot keeps it honest */
   }
   shakeNear(k.x,k.y,9);
@@ -1069,45 +1082,45 @@ function showMpOver(winnerSlot,reason,standings){
     allActors().slice().sort((x,y)=>y.score-x.score).map(a=>({
       slot:a.slot,name:a.pname,kind:a.kind,score:Math.round(a.score),
       buildings:a.buildings,level:a.level,dead:a.dead})));
-  const winner=rows.find(r=>r.slot===winnerSlot);
+  const winnerRow=rows.find(r=>r.slot===winnerSlot);
+  const draw=winnerSlot<0||!winnerRow;
+  const winnerActor=draw?actorBySlot(rows.length?rows[0].slot:-1):actorBySlot(winnerSlot);
   let title,text;
-  if(winnerSlot<0||!winner){
+  if(draw){
     title='⏱ TIME UP — DRAW!';
     text='Nobody could split them! Final scores:';
   }else if(G.won){
     title=G.mode==='vs'?'🏆 YOU WIN THE DUEL!':'👑 YOU WIN!';
     text=reason==='time'
-      ?'Top score when the clock ran out — '+Math.round(winner.score).toLocaleString()+' points!'
+      ?'Top score when the clock ran out — '+Math.round(winnerRow.score).toLocaleString()+' points!'
       :'Last kaiju standing in '+CITIES[selCity].name+'! Final scores:';
-    showBanner(title,2400);
   }else{
-    title='💤 '+winner.name+' WINS!';
+    title='💤 '+winnerRow.name+' WINS!';
     text=(reason==='time'
-      ?winner.name+' had the top score ('+Math.round(winner.score).toLocaleString()+' points) when time ran out.'
-      :winner.name+' is the last kaiju standing in '+CITIES[selCity].name+'.')
+      ?winnerRow.name+' had the top score ('+Math.round(winnerRow.score).toLocaleString()+' points) when time ran out.'
+      :winnerRow.name+' is the last kaiju standing in '+CITIES[selCity].name+'.')
       +' Final scores:';
   }
-  if(G.won)SFX.win(selKaiju);else SFX.lose(selKaiju);
+  document.getElementById('overTitle').textContent=title;
+  document.getElementById('overText').textContent=text;
+  document.getElementById('overStats').classList.add('hidden');
+  document.getElementById('overStandings').classList.remove('hidden');
+  document.getElementById('overPie').classList.toggle('hidden',G.mode!=='royale');
+  document.getElementById('overStandings').innerHTML=rows.map((r,i)=>
+    '<div class="srow'+(!draw&&r.slot===winnerSlot?' winner-row':'')+(r.slot===NET.mySlot?' me-row':'')+'"><span>'+(!draw&&r.slot===winnerSlot?'👑':(i+1)+'.')+'</span>'+
+    '<span class="who" style="color:'+SLOT_COLORS[r.slot&3]+'">'+
+    KAIJU[r.kind].emoji+' '+escHtml(r.name)+(r.slot===NET.mySlot?' (you)':'')+(r.dead?' 💥':'')+'</span>'+
+    '<span class="sub2">🏙️ '+r.buildings+' · ⭐Lv'+r.level+'</span>'+
+    '<span class="pts">'+Math.round(r.score).toLocaleString()+'</span></div>').join('');
+  if(G.mode==='royale')drawPie(document.getElementById('overPie'),allActors());
+  const again=document.getElementById('againBtn');
+  again.textContent=NET.isHost?'↻ Back to Lobby (rematch)':'⏳ Waiting for host…';
+  again.style.opacity=NET.isHost?1:.55;
+  document.getElementById('overMenu').classList.add('hidden');
   const g=G;
-  setTimeout(()=>{
-    if(!G||G!==g)return;
-    document.getElementById('overTitle').textContent=title;
-    document.getElementById('overText').textContent=text;
-    document.getElementById('overStats').classList.add('hidden');
-    document.getElementById('overStandings').classList.remove('hidden');
-    document.getElementById('overPie').classList.toggle('hidden',G.mode!=='royale');
-    document.getElementById('overStandings').innerHTML=rows.map((r,i)=>
-      '<div class="srow"><span>'+(i===0?'👑':(i+1)+'.')+'</span>'+
-      '<span class="who" style="color:'+SLOT_COLORS[r.slot&3]+'">'+
-      KAIJU[r.kind].emoji+' '+escHtml(r.name)+(r.slot===NET.mySlot?' (you)':'')+(r.dead?' 💥':'')+'</span>'+
-      '<span class="sub2">🏙️ '+r.buildings+' · ⭐Lv'+r.level+'</span>'+
-      '<span class="pts">'+Math.round(r.score).toLocaleString()+'</span></div>').join('');
-    if(G.mode==='royale')drawPie(document.getElementById('overPie'),allActors());
-    const again=document.getElementById('againBtn');
-    again.textContent=NET.isHost?'↻ Back to Lobby (rematch)':'⏳ Waiting for host…';
-    again.style.opacity=NET.isHost?1:.55;
-    document.getElementById('overMenu').classList.remove('hidden');
-  },900);
+  startEndCinematic({won:G.won,draw:draw,winner:winnerActor,
+    loser:!G.won&&!draw?G.kaiju:null,
+    onScore:()=>{if(G===g)document.getElementById('overMenu').classList.remove('hidden');}});
 }
 
 /* ---------- per-frame net tick + ping ---------- */
@@ -1138,7 +1151,7 @@ function netTick(dt){
     }
     updatePingPill();
   }
-  if(!NET.playing||!G||!G.mp)return;
+  if(!NET.playing||!G||!G.mp||G.over)return; /* end cinematic is local per client */
   if(NET.isHost){
     NET.snapTimer-=dt;
     if(NET.snapTimer<=0){
@@ -1208,7 +1221,10 @@ function netTick(dt){
   const room=q.get('room');
   if(room){
     selMode='mp';
+    NET.pendingInvite=room.toUpperCase();
     setTimeout(()=>{
+      if(typeof startupOn!=='undefined'&&startupOn)return; /* tap-to-continue lands here */
+      NET.pendingInvite=null;
       makeCards();showStep('mp');netShowMpScreen();
       $id('mpJoinBox').classList.remove('hidden');
       $id('mpCode').value=room.toUpperCase();

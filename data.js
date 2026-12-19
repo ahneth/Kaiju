@@ -1,11 +1,11 @@
-/* Kaiju Rampage 3D v1.4.0 — data.js: kaiju + city map data */
+/* Kaiju Rampage 3D v1.5.0 — data.js: kaiju + city map data */
 "use strict";
 /* ============ DATA ============ */
 const KAIJU={
   godzilla:{name:'GODZILLA',emoji:'🦖',desc:'Dark grey with glowing blue back spikes! HUGE atomic breath + a shockwave ROAR. Slow, super tough.',stat:'HP 1300 · BEAM ★★★★★',
     tag:'Slow, super tough — the biggest beam of all!',trait:'🐢 Slow · 🛡️ Super tanky',
     moves:[['👣','STOMP','Big shockwave stomp that crushes buildings and tanks.'],
-      ['🔥','ATOMIC BREATH','Tap BEAM for a quick blast. HOLD to charge Lv1→Lv3 — a FULL charge is a huge mega beam, but uses ALL your beam energy!'],
+      ['🔥','ATOMIC BREATH','Tap BEAM: quick blast. HOLD to charge Lv1→Lv3 — FULL = mega beam, uses ALL energy!'],
       ['📣','ROAR','Shockwave roar: stuns the army and knocks rival kaiju flying.'],
       ['⭐','TRAIT','Glowing blue back spikes flare up while charging.']],
     color:'#4dd8ff',hp:1300,speed:185,beamDmg:150,beamColor:'#4dd8ff',beamCore:'#e8fbff',beamScale:1.65,stompR:165,stompDmg:90,scale:1.12,
@@ -13,7 +13,7 @@ const KAIJU={
   ghidorah:{name:'GHIDORAH',emoji:'🐲',desc:'Three heads, triple lightning! ANTI-GRAV lifts enemies up and smashes them down!',stat:'HP 950 · SPEED ★★★★★',
     tag:'Fastest kaiju, but the most fragile. Three heads!',trait:'💨 Fastest · 💔 Fragile',
     moves:[['👣','STOMP','Quick stomp — small, but he can do it all day.'],
-      ['⚡','GRAVITY LIGHTNING','Tap BEAM for triple lightning. HOLD to charge: thicker bolts, more forks, wider chain zap. FULL uses all your energy!'],
+      ['⚡','GRAVITY LIGHTNING','Tap BEAM: triple lightning. HOLD to charge — thicker, forked chain zap. FULL = all energy!'],
       ['🌀','ANTI-GRAV','Lifts tanks, helicopters — even rival kaiju — then SMASHES them down!'],
       ['⭐','TRAIT','All three heads glow while charging.']],
     color:'#ffd23f',hp:950,speed:235,beamDmg:105,beamColor:'#ffe14d',beamCore:'#fffbe0',beamScale:1,stompR:140,stompDmg:70,scale:1.05,
@@ -21,7 +21,7 @@ const KAIJU={
   mecha:{name:'MECHA GODZILLA',emoji:'🤖',desc:'All-silver robot! Eye lasers + chest cannon, and auto-aim explosive MISSILES.',stat:'HP 1150 · RANGE ★★★★★',
     tag:'All-silver robot. Balanced speed and armour.',trait:'⚖️ Balanced · 🎯 Long range',
     moves:[['👣','STOMP','Heavy metal stomp with a big dust ring.'],
-      ['🔥','SPACE BEAM','Tap BEAM for eye lasers + chest cannon. HOLD to charge — FULL fires twin mega beams with a huge impact, using all your energy!'],
+      ['🔥','SPACE BEAM','Tap BEAM: eye lasers + chest cannon. HOLD to charge — FULL = twin mega beams, all energy!'],
       ['🚀','MISSILES','Auto-aim missile barrage that hunts rivals, army and buildings.'],
       ['⭐','TRAIT','Chest cannon and beacon flare while charging.']],
     color:'#b0bec5',hp:1150,speed:205,beamDmg:125,beamColor:'#cfe8ff',beamCore:'#ffffff',beamScale:1,stompR:150,stompDmg:80,scale:1.08,
@@ -29,9 +29,9 @@ const KAIJU={
   gamera:{name:'GAMERA',emoji:'🐢',desc:'Friendly turtle with a huge shell! Hold FIREBALL to charge, JET SPIN smashes everything. Shell blocks hits from behind!',stat:'HP 1200 · FIRE ★★★★★',
     tag:'Friendly turtle with a huge shell. Slowest walker!',trait:'🐢 Slowest · 🐚 Tanky shell',
     moves:[['👣','STOMP','Shell-bounce hop, belly-first landing, biggest dust ring.'],
-      ['🔥','FIREBALL','Tap for a quick fireball. HOLD to charge a bigger one: more splash, longer burning patch. FULL uses all your energy!'],
-      ['🌀','JET SPIN','Tucks into his shell and spins like a flying saucer, smashing everything for ~3s.'],
-      ['🐚','SHELL GUARD','Passive: takes 15% less damage from behind. Turn your shell to danger!']],
+      ['🔥','FIREBALL','Tap: quick fireball. HOLD to charge — bigger splash, longer burn. FULL = all energy!'],
+      ['🌀','JET SPIN','Tucks into his shell, spins like a saucer, smashing everything ~3s.'],
+      ['🐚','SHELL GUARD','Passive: 15% less damage from behind. Turn your shell to danger!']],
     color:'#66bb3a',hp:1200,speed:162,beamDmg:120,beamColor:'#ff7043',beamCore:'#ffe082',beamScale:1.15,stompR:182,stompDmg:95,scale:1.1,
     specialName:'JET SPIN',specialIcon:'🌀',specialCd:11}
 };
@@ -222,10 +222,10 @@ const CITIES={
     spawn:{x:1350,y:500}}
 };
 const MODES={
-  city:{name:'CITY DESTRUCTION',emoji:'🏙️',desc:'Smash 80% of the city to win! Army and air-force waves keep coming to stop you — stomp, blast and roar them away.',stat:'🏙️ SOLO SMASH · 80% TO WIN'},
-  vs:{name:'1-vs-1',emoji:'⚔️',desc:'You vs a CPU kaiju, starting at opposite corners. The army attacks you both. Destroy ⭐ landmarks for relics that heal and boost you. KO your rival to win!',stat:'⚔️ KO TO WIN · RELICS + POWER-UPS'},
-  royale:{name:'BATTLE ROYALE',emoji:'👑',desc:'All 4 kaiju in one city, one in each corner! 3 minutes on the clock — smash, grab relics and hurt rivals. Highest score wins, watch the live pie chart!',stat:'👑 4 KAIJU · ⏱ 3:00 · TOP SCORE WINS'},
-  mp:{name:'MULTIPLAYER',emoji:'🌐',desc:'Battle your friends online! One player creates a room and gets a code — friends join with the code, pick a kaiju, and fight in the same city. Up to 4 players, CPU fills empty slots.',stat:'🌐 2-4 PLAYERS ONLINE · ROOM CODE'}
+  city:{name:'CITY DESTRUCTION',emoji:'🏙️',desc:'Smash 80% of the city to win! Army & air-force waves try to stop you.',stat:'🏙️ SOLO SMASH · 80% TO WIN'},
+  vs:{name:'1-vs-1',emoji:'⚔️',desc:'CPU rival at the opposite corner. Army attacks both; ⭐ relics heal/boost. KO wins!',stat:'⚔️ KO TO WIN · RELICS + POWER-UPS'},
+  royale:{name:'BATTLE ROYALE',emoji:'👑',desc:'All 4 kaiju, one per corner! 3:00 — smash, grab relics, top score wins!',stat:'👑 4 KAIJU · ⏱ 3:00 · TOP SCORE WINS'},
+  mp:{name:'MULTIPLAYER',emoji:'🌐',desc:'Battle friends online! Host shares a room code. Up to 4 players, CPU fills slots.',stat:'🌐 2-4 PLAYERS ONLINE · ROOM CODE'}
 };
 /* Battle-mode corner spawns per city: [player NW, CPU SE (diagonally
    opposite), then NE and SW CPUs so Battle Royale puts one kaiju in

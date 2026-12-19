@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.4.0 — landmarks.js: landmark models */
+/* Kaiju Rampage 3D v1.5.0 — landmarks.js: landmark models */
 "use strict";
 function beacon(parent,x,y,z,color){
   const m=sph(parent,color,x,y,z,7);

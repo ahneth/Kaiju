@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.4.0 — style.css */
+/* Kaiju Rampage 3D v1.5.0 — style.css */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#14102e;font-family:"Baloo 2","Comic Sans MS",ui-rounded,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
 button{font-family:inherit;cursor:pointer;min-height:44px}
@@ -141,7 +141,7 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
   .card .stat{font-size:9.5px}
 }
 
-/* ===== v1.4.0: wizard menu + charged beam HUD ===== */
+/* ===== v1.4.1: wizard menu + charged beam HUD ===== */
 #enbar{height:13px;position:relative}
 #enfill{position:absolute;left:0;top:0;height:100%}
 #chargefill{position:absolute;top:0;height:100%;background:repeating-linear-gradient(45deg,#ffd23f 0 8px,#ff8f00 8px 16px);border-radius:999px;transition:width .05s linear}
@@ -257,7 +257,7 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
   .iconbtn{width:38px;height:38px;font-size:16px;flex:none}
 }
 
-/* ===== v1.4.0: multiplayer (PeerJS rooms + lobby) ===== */
+/* ===== v1.4.1: multiplayer (PeerJS rooms + lobby) ===== */
 #pingPill{position:absolute;top:76px;right:12px;font-size:12px;font-weight:900;background:rgba(16,10,38,.72);border:2px solid rgba(255,255,255,.3);padding:4px 12px;border-radius:999px;color:#b9f6ca;pointer-events:none;font-variant-numeric:tabular-nums}
 #pingPill.slow{color:#ffd54f}#pingPill.bad{color:#ff8a80}
 .mp-box{max-width:640px;margin:0 auto;text-align:left;background:rgba(10,6,30,.55);border:2px solid #6a54a8;border-radius:20px;padding:14px 16px}
@@ -292,7 +292,7 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
   .mp-input{font-size:17px}
   #pingPill{top:auto;bottom:calc(168px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));right:10px}
 }
-/* v1.4.0 HUD fit: timer clear of the battle bars, names not truncated */
+/* v1.4.1 HUD fit: timer clear of the battle bars, names not truncated */
 #timerPill{top:198px}
 @media(max-width:640px){#timerPill{top:186px}}
 @media(max-width:430px){
@@ -302,10 +302,248 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
   .lobby-row .ready{font-size:11px}
 }
 
-/* menu bottom clearance for the phone bottom bar */
-.overlay#menu{padding-bottom:calc(72px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* (v1.4.1: the old 72px menu bottom-clearance rule is gone — the
+   one-page flex menu below reserves exactly the safe-area inset) */
 @media(max-height:860px){
   .card.wide{padding:9px 12px}
   .card.wide .desc{font-size:12px;line-height:1.3}
   .mode-list,.city-list{gap:7px}
 }
+
+
+/* ===== v1.4.1: every selection screen fits ONE page, no scrolling =====
+   The menu is a 100dvh flex column: compact header, step pills, a
+   flex:1 min-height:0 content area, and a footer nav that is always
+   visible above the safe-area inset. Card text/portraits scale with
+   dvh so 340x600 up to tall phones all fit; nothing here scrolls
+   vertically (the kaiju side-scroll stays horizontal). */
+.overlay#menu{height:100vh;height:100dvh;overflow:hidden;align-items:stretch;
+  padding:calc(6px + env(safe-area-inset-top,0px)) 10px
+    calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#menu .panel{display:flex;flex-direction:column;height:100%;min-height:0;
+  width:min(860px,100%);margin:0 auto;padding:0}
+.menu-top{flex:none;padding:0 52px}
+.menu-top h1{font-size:clamp(20px,min(5.7vw,4.6dvh),50px);line-height:1.08;margin-top:2px}
+#menuSoundBtn{width:44px;height:44px;top:0}
+.sub{flex:none;font-size:clamp(12px,1.9dvh,16px);line-height:1.25;margin:3px 0 0;padding:0 40px}
+.ver{flex:none;font-size:11px;line-height:1.3;margin:1px 0 0}
+#stepBar{flex:none;flex-wrap:nowrap;margin:6px auto 0}
+.stepchip{min-height:44px;padding:6px 16px;font-size:14px}
+.menu-step{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;width:100%}
+.menu-step h2{flex:none;margin:8px 0;font-size:clamp(19px,3dvh,27px);line-height:1.15}
+.menu-nav{flex:none;position:static;margin-top:8px;padding:0}
+.navbtn{min-height:50px;padding:10px 22px}
+.how.compact{display:none;flex:none}
+@media(min-height:920px){.how.compact{display:block}}
+/* lobby gets the whole page: big title hides so code+players+options fit */
+#menu[data-step="lobby"] .menu-top,#menu[data-step="lobby"] .sub,
+#menu[data-step="lobby"] .ver{display:none}
+/* mode + city cards share the leftover height equally */
+.mode-list,.city-list{flex:1 1 auto;min-height:0;width:100%;max-width:640px;
+  margin:auto;justify-content:center;gap:8px}
+.mode-list{max-height:740px}.city-list{max-height:580px}
+.card.wide{flex:1 1 0;min-height:0;max-height:172px;overflow:hidden;padding:9px 12px;gap:11px}
+.card.wide .emoji{font-size:clamp(29px,4.8dvh,46px);width:48px}
+.card.wide .name{font-size:clamp(16px,2.6dvh,21px);line-height:1.15}
+.card.wide .desc{font-size:clamp(11.5px,1.85dvh,13.5px);line-height:1.32}
+.card.wide .stat{font-size:11px;margin-top:3px}
+.card.wide .check{width:26px;height:26px;flex:none}
+#summary{flex:none;margin-top:8px;padding:8px 12px;font-size:14px;line-height:1.35}
+/* kaiju card: portrait+name+stats header row, moves fill the rest */
+.scroller-wrap{flex:1 1 auto;min-height:0;max-height:680px;width:100%;margin:auto 0;display:flex}
+#kaijuCards{flex:1;min-width:0;min-height:0;align-items:stretch;overflow-y:hidden;gap:12px;
+  padding:4px max(12px,calc(50% - 178px)) 6px}
+.kcard{flex:0 0 min(356px,82vw);display:flex;flex-direction:column;overflow:hidden;padding:12px 14px}
+.khead{display:flex;gap:12px;align-items:center}
+.kcard .portrait{flex:none;width:clamp(70px,12.5dvh,116px);height:clamp(70px,12.5dvh,116px);
+  font-size:clamp(50px,9dvh,84px);border-radius:18px}
+.kcard .portrait .picked{top:5px;right:5px;font-size:9.5px;padding:2px 7px}
+.khead-main{flex:1;min-width:0}
+.kcard .name{text-align:left;font-size:clamp(19px,3.3dvh,27px);line-height:1.1;margin:0}
+.kcard .tag{text-align:left;font-size:clamp(11.5px,1.9dvh,13.5px);line-height:1.3;margin:3px 0 7px}
+.kstats{justify-content:flex-start;gap:6px;margin:0}
+.kstats span{font-size:11px;line-height:1.25;padding:3px 9px}
+.moves{flex:1 1 auto;min-height:0;justify-content:space-evenly;gap:6px;margin-top:10px}
+.moves li{font-size:clamp(11.5px,1.95dvh,13px);line-height:1.35;padding:7px 10px;border-radius:12px}
+.scroll-arrow{top:50%;transform:translateY(-50%);width:44px;height:44px}
+.kaiju-foot{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
+#kaijuDots{margin:0}
+.kdot{width:44px;height:44px;font-size:20px}
+.swipe-hint{margin:0;font-size:11.5px;line-height:1.3;white-space:nowrap}
+/* multiplayer host/join + lobby */
+.mp-box{flex:1 1 auto;min-height:0;width:100%;max-width:640px;max-height:680px;
+  margin:auto;display:flex;flex-direction:column;overflow:hidden;padding:12px 14px}
+.mp-label{margin:10px 0 5px;font-size:11.5px}
+.mp-input{min-height:48px;padding:9px 12px;font-size:17px}
+.mp-two{margin-top:10px;gap:8px}
+.mp-big{min-height:52px;padding:12px 8px;font-size:17px}
+.mp-note{font-size:12px;line-height:1.45;margin-top:10px}
+.mp-status{min-height:0;margin-top:8px;font-size:13px}
+.mp-status:empty{display:none}
+#stepLobby .mp-box{justify-content:space-evenly}
+#stepLobby .mp-label{margin:6px 0 3px}
+#lobbyCodeBox{display:flex;align-items:center;gap:10px}
+#lobbyCodeBox.hidden{display:none!important}
+.mp-code-main{flex:1;min-width:0}
+.mp-code-main .mp-label{margin-top:0}
+.mp-roomcode{font-size:clamp(23px,4.4dvh,38px);text-align:left;letter-spacing:2px;padding:0;line-height:1.15}
+#lobbyCodeBox .mp-two{margin:0;flex:none}
+#lobbyCodeBox .mp-two>*{flex:none}
+#mpCopyCodeBtn{min-height:48px;padding:10px 16px}
+#lobbyPlayers{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.lobby-row{flex-wrap:wrap;margin:0;padding:5px 9px;min-height:38px;font-size:13px;gap:4px 7px}
+.lobby-row .dot{width:13px;height:13px}
+.lobby-row .who{flex:1 1 62%}
+.lobby-row .what{font-size:11.5px}
+.lobby-row .ready{margin-left:auto;font-size:11px}
+.mp-chips{gap:6px;flex-wrap:nowrap}
+.mp-chip{flex:1 1 0;min-width:0;min-height:46px;padding:7px 4px;font-size:13px;line-height:1.2}
+#lobbyKaiju .mp-chip{font-size:11.5px}
+#lobbyCity .mp-chip{font-size:12px}
+#lobbyInfo{margin-top:8px;font-size:11.5px;line-height:1.4}
+#stepLobby .mp-box>.mp-two{margin-top:8px;flex-wrap:nowrap}
+#stepLobby .mp-box>.mp-two>*{flex:1 1 0;min-width:0;padding:10px 6px;font-size:15.5px}
+.mp-roomcode{font-size:clamp(20px,3.8dvh,32px);letter-spacing:1px}
+@media(max-width:380px){
+  .card.wide .stat{font-size:10.5px;letter-spacing:0}
+  .khead{gap:9px}
+  .kcard .portrait{width:56px;height:56px;font-size:40px}
+  .kstats span{font-size:10.5px;padding:2px 7px;white-space:nowrap}
+  .scroll-arrow{width:40px;height:40px}
+  #lobbyKaiju .mp-chip{font-size:10.5px;padding:6px 2px}
+  #mpCopyCodeBtn{font-size:14px;padding:8px 11px}
+  .mp-roomcode{font-size:19px;white-space:nowrap}
+}
+/* short phones: tighten chrome, keep text >=11px and targets >=44px */
+@media(max-height:700px){
+  .sub{display:none}
+  .menu-step h2{margin:6px 0;font-size:20px}
+  .stepchip{padding:4px 13px;font-size:13px}
+  .navbtn{min-height:48px;padding:9px 20px}
+  .moves li{padding:6px 9px}
+  .card.wide{padding:8px 11px}
+}
+@media(max-height:640px){
+  .menu-step h2{margin:5px 0;font-size:19px}
+  .moves{gap:5px;margin-top:8px}
+  .moves li{padding:5px 8px}
+  .kcard .tag{margin-bottom:5px}
+  #stepBar{margin-top:5px}
+  .menu-nav{margin-top:6px}
+  .kaiju-foot{margin-top:4px}
+  .mp-box{padding:8px 12px}
+  .kcard{padding:10px 12px}
+  #stepLobby .mp-label{margin:4px 0 2px}
+  .lobby-row{min-height:34px}
+  .mp-chip{min-height:44px}
+}
+
+/* ===== v1.5.0: dramatic victory/defeat cinematic + translucent scoreboard =====
+   The 3D scene keeps animating behind everything here: letterbox bars and
+   a big banner during the cinematic, then a frosted-glass scoreboard that
+   the rampage stays visible through. */
+#gl{transition:filter .9s ease}
+body.cine-defeat #gl{filter:saturate(.42) contrast(1.1) brightness(.8)}
+body.cine-victory #gl{filter:saturate(1.18) contrast(1.04) brightness(1.05)}
+body.cine-defeat #vignette{background:radial-gradient(ellipse at center,transparent 38%,rgba(8,4,24,.72) 100%)!important}
+body.cine-victory #vignette{background:radial-gradient(ellipse at center,transparent 55%,rgba(255,140,0,.2) 100%)!important}
+#cineFx{position:fixed;inset:0;z-index:18;pointer-events:auto;cursor:pointer;overflow:hidden}
+#cineFx.hidden{display:none!important}
+.cine-bar{position:absolute;left:0;right:0;height:0;background:#05030f;transition:height .8s cubic-bezier(.22,.9,.3,1);z-index:2}
+.cine-top{top:0}.cine-bottom{bottom:0}
+#cineFx.on .cine-bar{height:clamp(38px,7dvh,72px)}
+#cineTitle{position:absolute;left:0;right:0;top:11dvh;z-index:3;text-align:center;
+  font-size:clamp(42px,11vw,92px);font-weight:900;letter-spacing:2px;line-height:1;
+  color:#ffd23f;text-shadow:0 4px 0 #e65100,0 10px 34px rgba(0,0,0,.75),0 0 44px rgba(255,150,0,.55);
+  opacity:0;transform:scale(1.35) rotate(-3deg);transition:opacity .45s,transform .55s cubic-bezier(.2,1.4,.4,1)}
+#cineFx.on #cineTitle{opacity:1;transform:scale(1) rotate(-2deg)}
+#cineFx.defeat #cineTitle{color:#cfd8dc;text-shadow:0 4px 0 #37474f,0 10px 34px rgba(0,0,0,.85)}
+#cineSub{position:absolute;left:16px;right:16px;top:calc(11dvh + clamp(50px,12vw,104px));z-index:3;
+  text-align:center;font-size:clamp(15px,4.4vw,24px);font-weight:900;color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.9);opacity:0;transition:opacity .6s .25s}
+#cineFx.on #cineSub{opacity:1}
+#cineSkip{position:absolute;right:14px;z-index:4;
+  bottom:calc(clamp(46px,8dvh,80px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid rgba(255,255,255,.55);
+  background:rgba(10,6,30,.62);color:#fff;font-size:15px;font-weight:900;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* gameplay controls bow out while the movie plays */
+#hud.cinematic #stick,#hud.cinematic #btns,#hud.cinematic #objective,
+#hud.cinematic #chargeHint,#hud.cinematic #timerPill,#hud.cinematic #pingPill,
+#hud.cinematic #pauseBtn{opacity:0!important;pointer-events:none!important}
+#hud.cinematic #topbar{opacity:.28;transition:opacity .6s}
+#hud #stick,#hud #btns,#hud #objective{transition:opacity .45s}
+/* translucent scoreboard over the still-moving scene */
+#overMenu{background:radial-gradient(ellipse at center,rgba(10,6,28,.1) 0%,rgba(10,6,28,.42) 100%);
+  backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 12px
+    calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#overMenu:not(.hidden){animation:scoreIn .65s cubic-bezier(.2,1.25,.35,1)}
+@keyframes scoreIn{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
+#overMenu .score-card{
+  background:linear-gradient(180deg,rgba(58,37,102,.4),rgba(28,17,58,.52));
+  border:3px solid rgba(255,210,63,.85);
+  backdrop-filter:blur(6px) saturate(1.3);-webkit-backdrop-filter:blur(6px) saturate(1.3);
+  box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22);
+  width:min(440px,96vw);max-height:100%;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(12px,2.4dvh,24px) clamp(14px,4vw,28px)}
+#overMenu .score-card h2{font-size:clamp(25px,6.4vw,38px);line-height:1.08;
+  text-shadow:0 3px 0 #e65100,0 4px 16px rgba(0,0,0,.75)}
+#overMenu .score-card p{margin:4px 0 8px;font-size:clamp(13px,3.6vw,16px);
+  color:#f2ecff;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+#overMenu .stats{margin:6px 0 2px}
+#overMenu .stats .v{text-shadow:0 2px 10px rgba(0,0,0,.8)}
+#overPie{width:clamp(86px,17dvh,132px);height:clamp(86px,17dvh,132px);margin:4px auto 0;
+  filter:drop-shadow(0 6px 16px rgba(0,0,0,.55))}
+#overStandings{margin:6px 0 2px}
+.srow{background:rgba(10,6,30,.34);border:2px solid rgba(255,255,255,.16);
+  padding:clamp(4px,1dvh,7px) 11px;margin:5px 0;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.srow.winner-row{background:linear-gradient(90deg,rgba(255,210,63,.4),rgba(255,143,0,.22));
+  border-color:rgba(255,210,63,.95);box-shadow:0 0 18px rgba(255,180,0,.35)}
+.srow.me-row{outline:2px solid rgba(255,255,255,.65);outline-offset:-4px}
+#overMenu .mbtn{margin:7px 0 0;padding:clamp(9px,1.8dvh,13px);font-size:clamp(15px,4.4vw,19px);
+  background:linear-gradient(180deg,rgba(126,87,194,.88),rgba(81,45,168,.88))}
+#overMenu .mbtn.primary{background:linear-gradient(180deg,rgba(255,112,67,.94),rgba(229,57,53,.94))}
+@media(max-height:640px){
+  #cineTitle{top:8dvh}
+  #overMenu .score-card p{font-size:12.5px;line-height:1.35}
+  .srow{font-size:13px}
+  #overMenu .stats .v{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+  #cineTitle,#cineSub,.cine-bar{transition-duration:.15s}
+  #overMenu:not(.hidden){animation:none}
+}
+
+/* ===== v1.5.0: animated startup / title screen ===== */
+#startup{position:fixed;inset:0;z-index:30;cursor:pointer;overflow:hidden;
+  background:linear-gradient(180deg,rgba(20,12,48,.42) 0%,rgba(20,12,48,0) 34%,
+    rgba(20,12,48,0) 58%,rgba(12,7,34,.62) 100%);
+  transition:opacity .45s ease,transform .45s ease}
+#startup.leaving{opacity:0;transform:scale(1.04);pointer-events:none}
+#startup.hidden{display:none!important}
+.startup-title{position:absolute;left:8px;right:66px;
+  top:calc(18px + env(safe-area-inset-top,0px));text-align:center;pointer-events:none}
+.startup-title h1{font-size:clamp(25px,7.9vw,76px);white-space:nowrap;letter-spacing:.5px}
+.startup-sub{margin:8px 0 2px;font-size:clamp(13px,4vw,21px);white-space:nowrap;font-weight:900;color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.75)}
+.startup-title .ver{font-size:13px;color:#e6deff}
+#startupSoundBtn{position:absolute;right:14px;z-index:2;
+  top:calc(14px + env(safe-area-inset-top,0px));
+  width:46px;height:46px;background:rgba(16,10,38,.68);backdrop-filter:blur(5px)}
+#startupTap{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;
+  bottom:calc(34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  font-size:clamp(21px,6vw,32px);font-weight:900;letter-spacing:1px;color:#ffd23f;
+  text-shadow:0 3px 0 #e65100,0 6px 22px rgba(0,0,0,.8);
+  animation:startupPulse 1.15s ease-in-out infinite alternate;pointer-events:none}
+@keyframes startupPulse{
+  from{opacity:.62;transform:translateX(-50%) scale(.97)}
+  to{opacity:1;transform:translateX(-50%) scale(1.05)}}
+@media(max-height:640px){
+  .startup-title{top:calc(8px + env(safe-area-inset-top,0px))}
+  .startup-title h1{font-size:clamp(24px,7.4vw,48px)}
+  .startup-sub{font-size:13.5px;margin-top:4px}
+  #startupTap{bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media(prefers-reduced-motion:reduce){#startupTap{animation:none;opacity:1}}

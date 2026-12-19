@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.4.0 — update.js: per-frame update + scene sync */
+/* Kaiju Rampage 3D v1.5.0 — update.js: per-frame update + scene sync */
 "use strict";
 /* ============ UPDATE ============ */
 function tickActor(a,dt){
@@ -9,7 +9,7 @@ function tickActor(a,dt){
   a.dizzyT=Math.max(0,a.dizzyT-dt);a.fireCd=Math.max(0,a.fireCd-dt);a.guardFxT=Math.max(0,a.guardFxT-dt);
   a.hintCd=Math.max(0,a.hintCd-dt);a.enDelay=Math.max(0,a.enDelay-dt);
   for(const t of['atk','spd','def'])a.buffs[t]=Math.max(0,a.buffs[t]-dt);
-  if(a.dead){a.fallT=Math.min(1,a.fallT+dt*.8);a.beamOn=false;a.beams=[];cancelCharge(a,false);a.blastT=0;return;}
+  if(a.dead){a.fallT=Math.min(1,a.fallT+dt/2.8); /* slow dramatic collapse */a.beamOn=false;a.beams=[];cancelCharge(a,false);a.blastT=0;return;}
   if(a.lift){a.beamOn=false;a.beams=[];a.moving=false;a.jetT=0;a.blastT=0;cancelCharge(a,false);updateLift(a,dt);}
   if(a.jetT>0&&!a.lift)tickJetSpin(a,dt);
   if(a.kx||a.ky){
@@ -20,11 +20,11 @@ function tickActor(a,dt){
     if(Math.abs(a.ky)<2)a.ky=0;
   }
   /* crush buildings by walking into them */
-  if(a.moving&&!a.lift)for(const b of G.buildings){
+  if(a.moving&&!a.lift&&(!cineActive()||cineWinner(a)))for(const b of G.buildings){
     if(!b.alive)continue;b.crushCd-=dt;
     if(Math.abs(b.x-a.x)<b.w*.55+38&&Math.abs(b.y-a.y)<b.d*.6+34&&b.crushCd<=0){
       b.crushCd=.28;damageBuilding(b,36,a.x,b.h*.35,a.y,a);
-      if(a.isPlayer){addShake(3.5);SFX.crumble();}
+      if(a.isPlayer||cineWinner(a)){addShake(3.5);SFX.crumble();}
       dust(b.x,b.y,4,false,14);
     }
   }
@@ -32,14 +32,14 @@ function tickActor(a,dt){
      blast (blastT) that spends the energy; energy refills ~7s */
   const cfg=cfgOf(a);
   tickCharge(a,dt);
-  if(a.blastT>0&&!a.lift&&a.stunT<=0&&!G.over){
+  if(a.blastT>0&&!a.lift&&a.stunT<=0&&(!G.over||cineWinner(a))){
     a.blastT-=dt;a.beamOn=true;
     a.beamTick-=dt;
     const hit=beamHitTest(a,dt);
     a.beams=makeBeams(a,hit);
     if(a.beamTick<=0){a.beamTick=.09;
-      if(nearPlayer(a))SFX.beamLoop(a.kind);
-      if(a.isPlayer)addShake(.8+a.blastPow*2.2);}
+      if(nearPlayer(a)||cineWinner(a))SFX.beamLoop(a.kind);
+      if(a.isPlayer||cineWinner(a))addShake(.8+a.blastPow*2.2);}
     burst(hit.ex,84,hit.ey,Math.round((6+a.blastPow*13)*(cfg.beamScale||1)),
       [cfg.beamColor,'#ffffff','#ffb74d','#ff7043'],300+a.blastPow*240,.65,240);
     fireP(hit.ex,70,hit.ey,Math.round((3+a.blastPow*7)*(cfg.beamScale||1)));
@@ -59,6 +59,8 @@ function tickActor(a,dt){
 function update(dt){
   if(G.mp&&!G.mpHost){guestUpdate(dt);return;} /* guests render the host's world */
   const k=G.kaiju,cfg=KAIJU[selKaiju];G.time+=dt;
+  const cine=cineActive();
+  if(cine)updateCinematic(dt);
   if(keys['q'])camYaw+=dt*1.9;
   if(keys['e'])camYaw-=dt*1.9;
   /* Battle Royale clock */
@@ -73,9 +75,9 @@ function update(dt){
       const top=ranked[0],tied=ranked[1]&&Math.round(ranked[1].score)===Math.round(top.score)&&
         Math.abs(ranked[1].hp/ranked[1].maxhp-top.hp/top.maxhp)<.001;
       if(G.mp){if(typeof netEndGame==='function')netEndGame(tied?-1:top.slot,'time');}
-      else if(tied)endBattle(false,'⏱ TIME UP — DRAW!','Nobody could split them! Final scores:');
+      else if(tied)endBattle(false,'⏱ TIME UP — DRAW!','Nobody could split them! Final scores:',top,true);
       else endBattle(top.isPlayer,'⏱ TIME UP!',
-        (top.isPlayer?'You win':cfgOf(top).name+' wins')+' with '+Math.round(top.score).toLocaleString()+' points! Final scores:');
+        (top.isPlayer?'You win':cfgOf(top).name+' wins')+' with '+Math.round(top.score).toLocaleString()+' points! Final scores:',top);
     }
   }
   // camera-relative movement
@@ -89,7 +91,7 @@ function update(dt){
     mx=Math.sin(camYaw-k.heading);my=-Math.cos(camYaw-k.heading);
   }
   const mm=Math.hypot(mx,my);
-  k.moving=mm>.1&&!k.dead&&!G.over&&k.stunT<=0&&!k.lift;
+  if(!cine)k.moving=mm>.1&&!k.dead&&!G.over&&k.stunT<=0&&!k.lift;
   if(k.moving){
     mx/=Math.max(1,mm);my/=Math.max(1,mm);
     const fx=Math.sin(camYaw),fz=Math.cos(camYaw);
@@ -108,12 +110,12 @@ function update(dt){
   }
   /* player beam: HOLD to charge, release to fire one blast */
   const held=(beamHeld||keys['j'])&&!k.dead&&!G.over&&k.stunT<=0&&!k.lift&&k.jetT<=0;
-  if(held&&!k.charging)startCharge(k);
-  else if(!held&&k.charging){
+  if(!cine&&held&&!k.charging)startCharge(k);
+  else if(!cine&&!held&&k.charging){
     if(k.dead||k.stunT>0||k.lift||k.jetT>0||G.over)cancelCharge(k,false);
     else releaseCharge(k);
   }
-  if((k.charging||k.blastT>0)&&G.mode!=='city'){
+  if(!cine&&(k.charging||k.blastT>0)&&G.mode!=='city'){
     const foe=nearestOf(allActors(),k,o=>o!==k&&!o.dead);
     if(foe&&foe.d<680){
       const want=Math.atan2(foe.o.x-k.x,foe.o.y-k.y);
@@ -123,9 +125,9 @@ function update(dt){
     }
   }
   /* CPU rivals (in multiplayer, only CPU-filled / taken-over slots) */
-  for(const cpu of G.cpus)if(cpu.cpuControlled)updateCPU(cpu,dt);
+  if(!cine)for(const cpu of G.cpus)if(cpu.cpuControlled)updateCPU(cpu,dt);
   /* remote human players: host applies their streamed inputs */
-  if(G.mp&&G.mpHost)for(const a of G.cpus){
+  if(!cine&&G.mp&&G.mpHost)for(const a of G.cpus){
     if(a.cpuControlled||!a.isHuman)continue;
     const inp=a.netIn||{vx:0,vz:0,mag:0,beam:false};
     const acfg=cfgOf(a);
@@ -165,7 +167,7 @@ function update(dt){
   }
   /* kaiju bump into each other, not through each other */
   const actors=allActors();
-  for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){
+  if(!cine)for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){
     const A=actors[i],B=actors[j];
     if(A.dead||B.dead)continue;
     const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy);
@@ -178,7 +180,7 @@ function update(dt){
   for(const a of actors)tickActor(a,dt);
   G.beams=[];
   for(const a of actors)for(const bm of a.beams)G.beams.push(bm);
-  updateRelics(dt);
+  if(!cine)updateRelics(dt);
   updateBurnPatches(dt);
   // waves & spawning (army attacks every kaiju)
   if(!G.over){
@@ -199,6 +201,7 @@ function update(dt){
   for(const e of G.enemies){
     if(e.dead)continue;
     e.stun=Math.max(0,e.stun-dt);
+    if(cine){cineFleeEnemy(e,dt);continue;}
     if(e.ag){updateAntiGrav(e,dt);continue;}
     const near=nearestOf(aliveActors(),e);
     const tgt=near?near.o:k;
@@ -261,7 +264,7 @@ function update(dt){
         if(b.alive&&Math.abs(b.x-p.x)<b.w*.55+20&&Math.abs(b.y-p.y)<b.d*.6+20&&p.h<b.h+16){boom=true;break;}
       if(!boom)for(const e of G.enemies)
         if(!e.dead&&dist2(e.x,e.y,p.x,p.y)<66*66&&Math.abs((e.alt||30)-p.h)<120){boom=true;break;}
-      if(!boom)for(const o of allActors())
+      if(!boom&&!cine)for(const o of allActors())
         if(o!==p.owner&&!o.dead&&dist2(o.x,o.y,p.x,p.y)<70*70&&p.h<230+(o.alt||0)){boom=true;break;}
       if(boom){p.t=99;explodeFireball(p);}
     }else if(p.kind==='missile'&&p.friendly){
@@ -272,7 +275,7 @@ function update(dt){
       else if(p.target&&!p.target.dead){tx=p.target.x;ty=p.target.y;th=(p.target.alt||36)+14;}
       else if(p.targetB&&p.targetB.alive){tx=p.targetB.x;ty=p.targetB.y;th=p.targetB.h*.55;}
       else{ /* target already gone: re-aim at the nearest rival, enemy or building */
-        const rival=p.owner?nearestOf(allActors().filter(o=>o!==p.owner&&!o.dead),p):null;
+        const rival=(!cine&&p.owner)?nearestOf(allActors().filter(o=>o!==p.owner&&!o.dead),p):null;
         let best=null,bd=1e12;
         for(const e of G.enemies)if(!e.dead){const dd=dist2(e.x,e.y,p.x,p.y);if(dd<bd){bd=dd;best=e;}}
         if(rival&&rival.d<900){p.targetKaiju=rival.o;tx=rival.o.x;ty=rival.o.y;th=110+(rival.o.alt||0);}
@@ -298,7 +301,7 @@ function update(dt){
           damageEnemy(e,p.dmg*(p.owner?atkMult(p.owner):1),p.owner);
         for(const b of G.buildings)if(b.alive&&dist2(b.x,b.y,p.x,p.y)<138*138)
           damageBuilding(b,58,p.x,p.h,p.y,p.owner);
-        for(const o of allActors())
+        if(!cine)for(const o of allActors())
           if(o!==p.owner&&!o.dead&&dist2(o.x,o.y,p.x,p.y)<142*142)
             hurtActor(o,30*(p.owner?atkMult(p.owner):1),p.owner);
       }
@@ -393,7 +396,7 @@ function update(dt){
       G.pendingBooms.splice(i,1);}
   }
   // win confetti
-  if(G.over&&G.won&&!k.dead){
+  if(G.over&&G.won&&!k.dead&&!cine){
     G.confettiT-=dt;
     if(G.confettiT<=0){G.confettiT=.4;
       burst(k.x+rnd(-260,260),rnd(240,380),k.y+rnd(-260,260),36,
@@ -496,20 +499,402 @@ function updateHUD(){
     :'radial-gradient(ellipse at center,transparent 58%,rgba(255,30,30,0) 100%)';
 }
 
+
+/* ============ v1.5.0 END-OF-BATTLE CINEMATIC ============
+   Winner view: slow orbit/push-in while the winning kaiju roars,
+   stomps, charges a beam/fireball, fires its special and roars again,
+   really collapsing the buildings around it. Loser view: the local
+   kaiju sways, knees buckle and it falls slowly (dust burst, X eyes,
+   dizzy stars, weak breathing) while the camera sits low beside it
+   looking toward the victor performing in the distance. City death
+   looks toward the skyline/army instead. Then the translucent
+   scoreboard fades in over the still-animating scene; tap skips.
+   All cinematic destruction is local-only: no score, no relics, no
+   multiplayer events (see cineActive guards in game.js/net.js). */
+function cineActorName(a){
+  if(!a)return '';
+  return a.pname?escHtml(a.pname):cfgOf(a).name;
+}
+function cineNearestBuilding(a,maxD){
+  let best=null,bd=(maxD||1150)*(maxD||1150);
+  for(const b of G.buildings){
+    if(!b.alive||b.landmark&&Math.random()<.35)continue;
+    const d=dist2(b.x,b.y,a.x,a.y);
+    if(d<bd&&d>110*110){bd=d;best=b;}
+  }
+  return best;
+}
+function cineFaceTarget(cine,a,dt,rate){
+  const b=cineNearestBuilding(a,1150);
+  let want=a.heading;
+  if(b)want=Math.atan2(b.x-a.x,b.y-a.y);
+  else if(cine.stage)want=Math.atan2(cine.stage.x-a.x,cine.stage.y-a.y);
+  if(cine.loser&&a!==cine.loser){
+    const toLoser=Math.atan2(cine.loser.x-a.x,cine.loser.y-a.y);
+    let diff=(want-toLoser)%(Math.PI*2);
+    if(diff>Math.PI)diff-=Math.PI*2;if(diff<-Math.PI)diff+=Math.PI*2;
+    if(Math.abs(diff)<.42)want=toLoser+(diff>=0?.62:-.62); /* smash beside them, not at them */
+  }
+  a.heading=angLerp(a.heading,want,dt*(rate||3.2));
+  a.dirX=Math.sin(a.heading);a.dirY=Math.cos(a.heading);
+}
+function startEndCinematic(opts){
+  if(!G||G.cine)return;
+  opts=opts||{};
+  const winner=opts.winner||null;
+  const loser=opts.draw?null:(opts.loser||(!opts.won?G.kaiju:null));
+  const losers=opts.draw?[]:allActors().filter(a=>a!==winner&&(winner||a===loser));
+  /* stage the victor in frame of the fallen kaiju */
+  let stage=null,faceDir={x:Math.sin(G.kaiju.heading),y:Math.cos(G.kaiju.heading)};
+  if(loser&&winner&&loser!==winner){
+    let dx=winner.x-loser.x,dy=winner.y-loser.y,d=Math.hypot(dx,dy);
+    if(d<80){dx=Math.sin(winner.heading);dy=Math.cos(winner.heading);d=1;}
+    faceDir={x:dx/d,y:dy/d};
+    const wantD=d>900?560:Math.max(470,Math.min(d,640));
+    stage={x:clamp(loser.x+faceDir.x*wantD,90,WORLD.w-90),
+           y:clamp(loser.y+faceDir.y*wantD,110,WORLD.h-80)};
+  }else if(loser&&!winner){
+    const lm=nearestOf(G.buildings,loser,b=>b.landmark);
+    if(lm&&lm.d>60)faceDir={x:(lm.o.x-loser.x)/lm.d,y:(lm.o.y-loser.y)/lm.d};
+    stage={x:loser.x+faceDir.x*520,y:loser.y+faceDir.y*520};
+  }else if(winner){
+    stage={x:winner.x,y:winner.y};
+    faceDir={x:Math.sin(winner.heading),y:Math.cos(winner.heading)};
+  }
+  for(const a of allActors()){
+    a.moving=false;a.beamOn=false;a.beams=[];cancelCharge(a,false);
+    a.blastT=0;a.blastPow=0;a.lift=null;a.alt=0;a.kx=0;a.ky=0;
+    if(a!==winner)a.jetT=0;
+  }
+  if(winner){
+    if(winner.dead){winner.dead=false;winner.fallT=0;winner.hp=Math.max(winner.hp,1);}
+    winner.cineFall=0;winner.en=100;winner.stompCd=0;winner.roarCd=0;winner.fireCd=0;
+    winner.stunT=0;winner.dizzyT=0;
+  }
+  for(const a of losers){
+    a.cineFall=Math.max(a.cineFall||0,a.dead?a.fallT:0);
+    a.cineFallDir=Math.random()<.5?-1:1;
+    a.cineLanded=a.cineFall>=.86;a.cineStarT=rnd(.4,1.1);
+    a.roarT=0;
+  }
+  /* clear stray army projectiles; the army stops attacking and flees */
+  for(const p of G.projs)if(p.mesh)scene.remove(p.mesh);
+  G.projs.length=0;G.beams=[];
+  const dur=REDUCED?4.2:(opts.draw?5.8:(winner&&winner.kind==='gamera'?7.9:7.3));
+  G.cine={active:true,phase:'play',t:0,dur:dur,won:!!opts.won,draw:!!opts.draw,
+    winner:winner,loser:loser,losers:losers,stage:stage,faceDir:faceDir,
+    onScore:opts.onScore||null,actionIdx:0,ambientT:3.6,ambientFlip:false,
+    orbit0:(winner?winner.heading:G.kaiju.heading)+Math.PI*.82,
+    look:new THREE.Vector3(G.kaiju.x-WORLD.w/2,110,G.kaiju.y-WORLD.h/2),
+    jetCenter:null,fanfare:false};
+  const fx=document.getElementById('cineFx');
+  const title=document.getElementById('cineTitle');
+  const sub=document.getElementById('cineSub');
+  title.textContent=opts.draw?'🤝 DRAW!':(opts.won?'🏆 VICTORY!':'💤 DEFEAT');
+  sub.innerHTML=opts.draw?'Nobody could split them!'
+    :winner?(cineActorName(winner)+' '+cfgOf(winner).emoji+' rules '+CITIES[selCity].name+'!')
+    :('The army holds '+CITIES[selCity].name+'… this time.');
+  fx.classList.toggle('defeat',!opts.won&&!opts.draw);
+  fx.classList.remove('hidden');
+  requestAnimationFrame(()=>fx.classList.add('on'));
+  document.body.classList.toggle('cine-victory',!!opts.won);
+  document.body.classList.toggle('cine-defeat',!opts.won&&!opts.draw);
+  document.getElementById('hud').classList.add('cinematic');
+  document.getElementById('banner').classList.remove('show');
+  hideChargeHint();
+}
+function clearCinematic(){
+  const fx=document.getElementById('cineFx');
+  if(fx){fx.classList.add('hidden');fx.classList.remove('on','defeat');}
+  document.body.classList.remove('cine-victory','cine-defeat');
+  const hud=document.getElementById('hud');
+  if(hud)hud.classList.remove('cinematic');
+  if(G)G.cine=null;
+}
+function cineFinale(skipped){
+  const cine=G&&G.cine;if(!cine||cine.fanfare)return;
+  cine.fanfare=true;
+  if(cine.winner){
+    cine.winner.roarT=1.05;
+    SFX.roarAt(cine.winner.kind,cine.winner.x,cine.winner.y,1);
+    if(cine.won)for(let i=0;i<3;i++)
+      burst(cine.winner.x+rnd(-300,300),rnd(280,430),cine.winner.y+rnd(-300,300),42,
+        ['#ffd23f','#ff5d7a','#4dd8ff','#69f0ae','#ce93d8'],330,1.7,70);
+  }
+  if(cine.won)SFX.win(cine.winner?cine.winner.kind:selKaiju,true);
+  else if(!cine.draw)SFX.lose(selKaiju,false);
+}
+function finishCinematic(skipped){
+  const cine=G&&G.cine;
+  if(!cine||cine.phase!=='play')return;
+  if(skipped){
+    for(const a of cine.losers){a.cineFall=1;a.fallT=Math.max(a.fallT,1);a.cineLanded=true;}
+    if(cine.winner){
+      cancelCharge(cine.winner,false);
+      cine.winner.blastT=0;cine.winner.beamOn=false;cine.winner.beams=[];
+      cine.winner.jetT=0;cine.winner.alt=0;cine.winner.moving=false;
+    }
+    G.beams=[];
+  }
+  cine.phase='score';cine.ambientT=3.8;
+  cineFinale(skipped);
+  const fx=document.getElementById('cineFx');
+  fx.classList.remove('on');
+  setTimeout(()=>{if(G&&G.cine===cine)fx.classList.add('hidden');},520);
+  if(cine.onScore)cine.onScore();
+}
+function skipCinematic(){
+  if(G&&G.cine&&G.cine.phase==='play')finishCinematic(true);
+}
+(function(){
+  const fx=document.getElementById('cineFx');
+  if(fx)fx.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();skipCinematic();});
+})();
+function cineCollapseUpdate(cine,dt){
+  for(const a of cine.losers){
+    const start=a.dead?Math.max(a.fallT,a.cineFall||0):(a.cineFall||0);
+    let p=start;
+    if(cine.phase==='play'){
+      const t=cine.t;
+      if(t<.65)p=Math.max(start,.1*(t/.65));           /* sway, knees buckle */
+      else if(t<3.15){const u=(t-.65)/2.5;p=Math.max(start,.1+.9*u*u);} /* slow topple */
+      else p=1;
+    }else p=1;
+    a.cineFall=clamp(p,0,1);
+    if(a.dead)a.fallT=Math.max(a.fallT,a.cineFall);
+    a.dizzyT=a.cineFall>.55?.6:a.dizzyT;
+    if(a.cineFall>=.86&&!a.cineLanded){
+      a.cineLanded=true;
+      dust(a.x,a.y,54,true,16);
+      burst(a.x,34,a.y,42,['#a1887f','#8d6e63','#d7ccc8'],340,1.2,260);
+      spawnRing(a.x,4,a.y,250,'#c9beb2',false);
+      addShake(11);SFX.stomp();setTimeout(()=>SFX.crumble(),110);
+      floater(a.x,300,a.y,'💫💫','#ffe082',30);
+    }
+    if(a.cineFall>=.9){
+      a.cineStarT-=dt;
+      if(a.cineStarT<=0){a.cineStarT=rnd(1.3,2.1);
+        floater(a.x+rnd(-46,46),285,a.y+rnd(-30,30),'💫','#ffe082',25);}
+    }
+  }
+}
+function cineWinnerAction(cine,what){
+  const w=cine.winner;if(!w||w.dead)return;
+  if(what==='roar'){
+    w.roarT=1.1;SFX.roarAt(w.kind,w.x,w.y,1);
+    spawnRing(w.x,130,w.y,330,cfgOf(w).color,true);
+  }else if(what==='stomp'){
+    w.stompCd=0;cineFaceTarget(cine,w,1,10);doStomp(w);
+  }else if(what==='charge'){
+    w.en=100;w.fireCd=0;cineFaceTarget(cine,w,1,10);startCharge(w);
+  }else if(what==='release'){
+    if(w.charging)releaseCharge(w);
+    else{w.en=100;if(startCharge(w)){w.chargeT=CHARGE_TIME;releaseCharge(w);}}
+  }else if(what==='special'){
+    w.roarCd=0;cineFaceTarget(cine,w,1,10);
+    if(w.kind==='gamera')cine.jetCenter={x:w.x,y:w.y};
+    doSpecial(w);
+  }else if(what==='final'){
+    cineFinale(false);
+  }
+}
+function updateCinematic(dt){
+  const cine=G&&G.cine;if(!cine||!cine.active)return;
+  cine.t+=dt;
+  cineCollapseUpdate(cine,dt);
+  const w=cine.winner;
+  if(cine.phase==='play'){
+    const acts=cine.draw
+      ?[[0,'roar'],[.9,'stomp'],[1.8,'charge'],[2.9,'release'],[4.4,'final']]
+      :[[0,'roar'],[.85,'stomp'],[1.65,'charge'],[2.75,'release'],[3.85,'special'],
+        [5.55,'stomp'],[6.35,'final']];
+    const scale=cine.dur/(w&&w.kind==='gamera'?7.9:7.3);
+    while(cine.actionIdx<acts.length&&cine.t>=acts[cine.actionIdx][0]*scale){
+      const what=acts[cine.actionIdx++][1];
+      if(!(what==='stomp'&&w&&w.jetT>0))cineWinnerAction(cine,what);
+    }
+    if(cine.t>=cine.dur)finishCinematic(false);
+  }else{
+    /* scoreboard phase: the scene keeps living behind the glass */
+    cine.ambientT-=dt;
+    if(cine.ambientT<=0&&w&&!w.dead){
+      cine.ambientT=rnd(3.6,5.2);cine.ambientFlip=!cine.ambientFlip;
+      if(cine.ambientFlip){w.roarT=1;SFX.roarAt(w.kind,w.x,w.y,.75);}
+      else{w.stompCd=0;cineFaceTarget(cine,w,1,10);doStomp(w);}
+    }
+    if(cine.won&&w){
+      G.confettiT-=dt;
+      if(G.confettiT<=0){G.confettiT=.55;
+        burst(w.x+rnd(-280,280),rnd(250,400),w.y+rnd(-280,280),30,
+          ['#ffd23f','#ff5d7a','#4dd8ff','#69f0ae','#ce93d8'],300,1.6,60);}
+    }
+  }
+  if(!w||w.dead)return;
+  /* winner staging movement */
+  w.moving=false;
+  if(w.jetT>0&&cine.jetCenter){
+    const c=cine.jetCenter,ang=cine.t*2.15;
+    const tx=clamp(c.x+Math.cos(ang)*175,80,WORLD.w-80);
+    const ty=clamp(c.y+Math.sin(ang)*175,100,WORLD.h-70);
+    const dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy)||1;
+    const sp=Math.min(470,d/Math.max(dt,.001));
+    w.x=clamp(w.x+dx/d*sp*dt,60,WORLD.w-60);
+    w.y=clamp(w.y+dy/d*sp*dt,80,WORLD.h-50);
+    w.heading=angLerp(w.heading,Math.atan2(dx,dy),dt*5);
+    w.moving=true;w.walk+=dt*7.4;
+  }else if(cine.phase==='play'&&cine.t<2.45&&cine.stage&&!w.charging&&w.blastT<=0){
+    const dx=cine.stage.x-w.x,dy=cine.stage.y-w.y,d=Math.hypot(dx,dy);
+    const nearB=cineNearestBuilding(w,520);
+    if(d>42&&(cine.loser||!nearB)){
+      const sp=clamp(d*1.35,185,545);
+      w.x=clamp(w.x+dx/d*sp*dt,60,WORLD.w-60);
+      w.y=clamp(w.y+dy/d*sp*dt,80,WORLD.h-50);
+      w.heading=angLerp(w.heading,Math.atan2(dx,dy),dt*4.2);
+      w.moving=true;w.walk+=dt*7.4;
+      w.stepT-=dt;
+      if(w.stepT<=0){w.stepT=.42;SFX.stomp();dust(w.x,w.y,4,false,9);addShake(2);}
+    }else cineFaceTarget(cine,w,dt,2.6);
+  }else if(w.charging||w.blastT>0){
+    /* sweep the beam/fireball aim across the surroundings */
+    const sweep=Math.sin(cine.t*1.7)*.5;
+    cineFaceTarget(cine,w,dt,1.6);
+    w.heading+=sweep*dt*.55;
+    w.dirX=Math.sin(w.heading);w.dirY=Math.cos(w.heading);
+  }else if(cine.phase==='score'){
+    cineFaceTarget(cine,w,dt,1.1);
+  }
+  w.dirX=Math.sin(w.heading);w.dirY=Math.cos(w.heading);
+  /* guest client: local-only beam/jet/anti-grav/projectile damage */
+  if(G.mp&&!G.mpHost){
+    if(w.charging&&!w.isPlayer)tickCharge(w,dt);
+    if(w.blastT>0&&w.kind!=='gamera'){
+      const hit=beamHitTest(w,dt);
+      burst(hit.ex,84,hit.ey,10,[cfgOf(w).beamColor,'#ffffff','#ffb74d'],320,.6,240);
+      fireP(hit.ex,70,hit.ey,4);
+    }
+    if(w.jetT>0){
+      w.jetHitCd-=dt;
+      if(w.jetHitCd<=0){w.jetHitCd=.2;
+        for(const b of G.buildings)if(b.alive&&dist2(b.x,b.y,w.x,w.y)<138*138)
+          damageBuilding(b,88,b.x,b.h*.4,b.y,w);
+        for(const e of G.enemies)if(!e.dead&&dist2(e.x,e.y,w.x,w.y)<145*145)
+          damageEnemy(e,74*atkMult(w),w);
+      }
+    }
+    for(const e of G.enemies)if(e.ag&&!e.dead)updateAntiGrav(e,dt);
+    for(const p of G.projs){
+      if(!p.cine)continue;
+      if(p.kind==='fireball'){
+        let boom=p.h<=18||p.t>2.6;
+        if(!boom)for(const b of G.buildings)
+          if(b.alive&&Math.abs(b.x-p.x)<b.w*.55+20&&Math.abs(b.y-p.y)<b.d*.6+20&&p.h<b.h+16){boom=true;break;}
+        if(boom){p.t=99;explodeFireball(p);if(p.mesh){scene.remove(p.mesh);p.mesh=null;}}
+      }else if(p.kind==='missile'&&p.friendly){
+        const tgt=(p.targetB&&p.targetB.alive)?p.targetB:(p.target&&!p.target.dead)?p.target:null;
+        if(tgt&&p.t>.25){
+          const th=tgt.h?tgt.h*.55:(tgt.alt||36)+14;
+          const dx=tgt.x-p.x,dy=tgt.y-p.y,dh=th-p.h,d=Math.hypot(dx,dy,dh)||1;
+          const blend=1-Math.exp(-dt*3.4);
+          p.vx+=(dx/d*700-p.vx)*blend;p.vy+=(dy/d*700-p.vy)*blend;p.vh+=(dh/d*700-p.vh)*blend;
+          if(d<72){
+            p.t=99;explodeAt(p.x,p.h,p.y,1.15);SFX.boom(false);shakeNear(p.x,p.y,5);
+            for(const b of G.buildings)if(b.alive&&dist2(b.x,b.y,p.x,p.y)<138*138)
+              damageBuilding(b,58,p.x,p.h,p.y,p.owner);
+            for(const e of G.enemies)if(!e.dead&&dist2(e.x,e.y,p.x,p.y)<128*128)
+              damageEnemy(e,p.dmg,p.owner);
+            if(p.mesh){scene.remove(p.mesh);p.mesh=null;}
+          }
+        }else if(p.t>3.2){p.t=99;if(p.mesh){scene.remove(p.mesh);p.mesh=null;}}
+      }
+    }
+  }
+}
+function cineFleeEnemy(e,dt){
+  const cine=G.cine,anchor=cine.winner||cine.loser||G.kaiju;
+  if(e.ag){updateAntiGrav(e,dt);return true;}
+  let dx=e.x-anchor.x,dy=e.y-anchor.y,d=Math.hypot(dx,dy)||1;
+  if(e.kind==='jet'){
+    e.x+=e.vx*dt;e.dirX=e.vx>0?1:-1;e.dirY=0;
+    if(e.x<anchor.x-1500||e.x>anchor.x+1500)e.dead=true;
+    return true;
+  }
+  const sp=e.kind==='heli'?215:138;
+  e.x=clamp(e.x+dx/d*sp*dt,50,WORLD.w-50);
+  e.y=clamp(e.y+dy/d*sp*dt,70,WORLD.h-50);
+  e.dirX=dx/d;e.dirY=dy/d;
+  if(e.kind==='heli')e.alt=Math.min(330,(e.alt||205)+42*dt);
+  if(Math.random()<dt*3)dust(e.x,e.y,1,false,7);
+  return true;
+}
+function cinematicCamera(dt,t){
+  const cine=G&&G.cine;if(!cine||!cine.active)return false;
+  const portrait=camera.aspect<.85;
+  const u=clamp(cine.t/Math.max(1,cine.dur),0,1);
+  let cx,cy,px,py,ph,lx,ly,lh;
+  if(cine.loser&&!cine.won){
+    const L=cine.loser,dir=cine.faceDir;
+    const perp={x:-dir.y,y:dir.x};
+    const back=lerp(portrait?520:470,portrait?430:390,u);
+    const side=lerp(245,125,u)*(REDUCED?.55:1);
+    cx=L.x;cy=L.y;
+    px=L.x-dir.x*back+perp.x*side;
+    py=L.y-dir.y*back+perp.y*side;
+    ph=lerp(158,248,u);
+    lx=L.x+dir.x*(cine.winner?305:430);
+    ly=L.y+dir.y*(cine.winner?305:430);
+    lh=112;
+  }else{
+    const w=cine.winner||G.kaiju;
+    cx=w.x;cy=w.y;
+    const ang=cine.orbit0+cine.t*(REDUCED?.13:.3);
+    const radius=lerp(portrait?790:660,portrait?600:515,u)
+      +(cine.phase==='score'?Math.sin(cine.t*.35)*36:0);
+    px=w.x+Math.sin(ang)*radius;
+    py=w.y+Math.cos(ang)*radius;
+    ph=lerp(228,338,u);
+    lx=w.x+Math.sin(w.heading)*42;
+    ly=w.y+Math.cos(w.heading)*42;
+    lh=126;
+  }
+  _v1.set(px-WORLD.w/2,ph,py-WORLD.h/2);
+  camPos.lerp(_v1,Math.min(1,dt*2.35));
+  camera.position.copy(camPos);
+  if(G.shake>0){
+    camera.position.x+=rnd(-G.shake,G.shake)*.5;
+    camera.position.y+=rnd(-G.shake,G.shake)*.36;
+    camera.position.z+=rnd(-G.shake,G.shake)*.5;
+  }
+  _v2.set(lx-WORLD.w/2,lh,ly-WORLD.h/2);
+  cine.look.lerp(_v2,Math.min(1,dt*2.8));
+  camera.lookAt(cine.look);
+  sun.position.set(cx-WORLD.w/2+820,1250,cy-WORLD.h/2+430);
+  sun.target.position.set(cx-WORLD.w/2,0,cy-WORLD.h/2);
+  return true;
+}
+
 /* ============ SYNC + RENDER ============ */
 function syncActor(a,t){
   if(!a.model)return;
   const g=a.model.group;
-  g.position.set(a.x-WORLD.w/2,a.alt||0,a.y-WORLD.h/2);
+  const fall=clamp(Math.max(a.dead?a.fallT:0,a.cineFall||0),0,1);
+  const down=fall>.86;
+  g.position.set(a.x-WORLD.w/2,(a.alt||0)+fall*24,a.y-WORLD.h/2);
   g.rotation.y=a.heading+(a.lift?t*6.5:0);
-  g.rotation.x=a.dead?-a.fallT*1.32:(a.lift?Math.sin(t*9)*.22:0);
+  if(a.lift){g.rotation.x=Math.sin(t*9)*.22;g.rotation.z=0;}
+  else if(fall>0){
+    const sway=Math.sin(t*5.2+a.x*.01)*.09*(1-fall);
+    g.rotation.x=-fall*fall*.74+sway*.6;
+    g.rotation.z=(a.cineFallDir||1)*fall*fall*1.04+sway;
+  }else{g.rotation.x=0;g.rotation.z=0;}
   const s=cfgOf(a).scale*(1+Math.min(a.level,10)*.015);
   g.scale.setScalar(s);
   const tuck=a.kind==='gamera'&&a.jetT>0
     ?clamp(Math.min((3-a.jetT)/.28,a.jetT/.38),0,1):0;
   animateKaiju(a.model,t,a.moving&&!a.lift,a.walk,
-    {beamOn:a.beamOn,roarT:a.roarT,stompT:a.stompT,happy:G.over&&G.won&&a.isPlayer,
-     tuck:tuck,spinAngle:a.jetAngle||0,dizzy:a.dizzyT>0,
+    {beamOn:a.beamOn,roarT:a.roarT,stompT:a.stompT,
+     happy:!!(G.cine&&G.cine.winner===a&&G.cine.won),
+     collapse:fall,down:down,
+     tuck:tuck,spinAngle:a.jetAngle||0,dizzy:a.dizzyT>0||down,
      charge:a.charging?chargePow(a):(a.blastT>0?a.blastPow*.6:0)});
   updateAura(a,t);
   updateChargeFx(a,t);
@@ -602,6 +987,10 @@ function syncScene(dt){
       }
     }
     renderBeams(G.beams,t);
+    if(cinematicCamera(dt,t)){
+      updateParticles(dt);updateFloaters(dt);updateRings(dt);
+      renderer.render(scene,camera);return;
+    }
     // camera follow
     const portrait=camera.aspect<.85;
     const dist=portrait?820:640,height=portrait?600:452;
@@ -617,6 +1006,8 @@ function syncScene(dt){
     camera.lookAt(k.x-WORLD.w/2+fx*96,86+(k.alt||0)*.6,k.y-WORLD.h/2+fz*96);
     sun.position.set(k.x-WORLD.w/2+820,1250,k.y-WORLD.h/2+430);
     sun.target.position.set(k.x-WORLD.w/2,0,k.y-WORLD.h/2);
+  }else if(typeof startupOn!=='undefined'&&startupOn&&typeof updateStartupScene==='function'){
+    updateStartupScene(dt,t);
   }else{
     // menu preview: slow orbit around the kaiju in its city
     renderBeams([],t);

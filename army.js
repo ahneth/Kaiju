@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.4.0 — army.js: tanks, helicopters, jets */
+/* Kaiju Rampage 3D v1.5.0 — army.js: tanks, helicopters, jets */
 "use strict";
 /* ============ ARMY MODELS ============ */
 function hpSprites(parent,y,w){
