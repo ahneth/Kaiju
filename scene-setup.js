@@ -1,6 +1,5 @@
-/* Kaiju Rampage 3D v1.1.1 — scene-setup.js: renderer, lights, material helpers */
+/* Kaiju Rampage 3D v1.4.0 — scene-setup.js: renderer, lights, material helpers */
 "use strict";
-
 /* ============ THREE SETUP ============ */
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));

@@ -1,23 +1,45 @@
-/* Kaiju Rampage 3D v1.1.1 — data.js: kaiju + city map data */
+/* Kaiju Rampage 3D v1.4.0 — data.js: kaiju + city map data */
 "use strict";
-
 /* ============ DATA ============ */
 const KAIJU={
   godzilla:{name:'GODZILLA',emoji:'🦖',desc:'Dark grey with glowing blue back spikes! HUGE atomic breath + a shockwave ROAR. Slow, super tough.',stat:'HP 1300 · BEAM ★★★★★',
+    tag:'Slow, super tough — the biggest beam of all!',trait:'🐢 Slow · 🛡️ Super tanky',
+    moves:[['👣','STOMP','Big shockwave stomp that crushes buildings and tanks.'],
+      ['🔥','ATOMIC BREATH','Tap BEAM for a quick blast. HOLD to charge Lv1→Lv3 — a FULL charge is a huge mega beam, but uses ALL your beam energy!'],
+      ['📣','ROAR','Shockwave roar: stuns the army and knocks rival kaiju flying.'],
+      ['⭐','TRAIT','Glowing blue back spikes flare up while charging.']],
     color:'#4dd8ff',hp:1300,speed:185,beamDmg:150,beamColor:'#4dd8ff',beamCore:'#e8fbff',beamScale:1.65,stompR:165,stompDmg:90,scale:1.12,
     specialName:'ROAR',specialIcon:'📣',specialCd:6},
   ghidorah:{name:'GHIDORAH',emoji:'🐲',desc:'Three heads, triple lightning! ANTI-GRAV lifts enemies up and smashes them down!',stat:'HP 950 · SPEED ★★★★★',
+    tag:'Fastest kaiju, but the most fragile. Three heads!',trait:'💨 Fastest · 💔 Fragile',
+    moves:[['👣','STOMP','Quick stomp — small, but he can do it all day.'],
+      ['⚡','GRAVITY LIGHTNING','Tap BEAM for triple lightning. HOLD to charge: thicker bolts, more forks, wider chain zap. FULL uses all your energy!'],
+      ['🌀','ANTI-GRAV','Lifts tanks, helicopters — even rival kaiju — then SMASHES them down!'],
+      ['⭐','TRAIT','All three heads glow while charging.']],
     color:'#ffd23f',hp:950,speed:235,beamDmg:105,beamColor:'#ffe14d',beamCore:'#fffbe0',beamScale:1,stompR:140,stompDmg:70,scale:1.05,
     specialName:'ANTI-GRAV',specialIcon:'🌀',specialCd:7},
   mecha:{name:'MECHA GODZILLA',emoji:'🤖',desc:'All-silver robot! Eye lasers + chest cannon, and auto-aim explosive MISSILES.',stat:'HP 1150 · RANGE ★★★★★',
+    tag:'All-silver robot. Balanced speed and armour.',trait:'⚖️ Balanced · 🎯 Long range',
+    moves:[['👣','STOMP','Heavy metal stomp with a big dust ring.'],
+      ['🔥','SPACE BEAM','Tap BEAM for eye lasers + chest cannon. HOLD to charge — FULL fires twin mega beams with a huge impact, using all your energy!'],
+      ['🚀','MISSILES','Auto-aim missile barrage that hunts rivals, army and buildings.'],
+      ['⭐','TRAIT','Chest cannon and beacon flare while charging.']],
     color:'#b0bec5',hp:1150,speed:205,beamDmg:125,beamColor:'#cfe8ff',beamCore:'#ffffff',beamScale:1,stompR:150,stompDmg:80,scale:1.08,
-    specialName:'MISSILES',specialIcon:'🚀',specialCd:5}
+    specialName:'MISSILES',specialIcon:'🚀',specialCd:5},
+  gamera:{name:'GAMERA',emoji:'🐢',desc:'Friendly turtle with a huge shell! Hold FIREBALL to charge, JET SPIN smashes everything. Shell blocks hits from behind!',stat:'HP 1200 · FIRE ★★★★★',
+    tag:'Friendly turtle with a huge shell. Slowest walker!',trait:'🐢 Slowest · 🐚 Tanky shell',
+    moves:[['👣','STOMP','Shell-bounce hop, belly-first landing, biggest dust ring.'],
+      ['🔥','FIREBALL','Tap for a quick fireball. HOLD to charge a bigger one: more splash, longer burning patch. FULL uses all your energy!'],
+      ['🌀','JET SPIN','Tucks into his shell and spins like a flying saucer, smashing everything for ~3s.'],
+      ['🐚','SHELL GUARD','Passive: takes 15% less damage from behind. Turn your shell to danger!']],
+    color:'#66bb3a',hp:1200,speed:162,beamDmg:120,beamColor:'#ff7043',beamCore:'#ffe082',beamScale:1.15,stompR:182,stompDmg:95,scale:1.1,
+    specialName:'JET SPIN',specialIcon:'🌀',specialCd:11}
 };
 const WORLD={w:2600,h:1750};
 const CITIES={
   /* Map layout follows the real city: coastlines, rivers, districts,
      named roads and landmarks sit in their true relative places. */
-  nyc:{name:'NEW YORK',emoji:'🗽',desc:'Real map! Manhattan island, Hudson & East Rivers, Brooklyn, Queens, Central Park.',stat:'🗽 USA',
+  nyc:{name:'NEW YORK',emoji:'🗽',desc:'Manhattan, Brooklyn Bridge, Statue of Liberty & Times Square.',stat:'🗽 USA',
     sky:0x87b5e5,fog:0xc7d9ee,sun:0xfff2d8,ground:'#8d99ae',block:'#a9b4c6',road:'#4a4e69',water:'#2e86c9',park:'#57a773',
     palette:['#f4a261','#e9c46a','#a8dadc','#f1fa8c','#ffb4a2','#bdb2ff','#ffc8dd','#90e0a8','#f6bd60','#84a59d'],
     land:[
@@ -80,7 +102,7 @@ const CITIES={
       {type:'bridge',name:'Brooklyn Bridge',x:1345,y:1310},
       {type:'times',name:'Times Square',x:1065,y:875}],
     spawn:{x:1020,y:1080}},
-  tokyo:{name:'TOKYO',emoji:'🗼',desc:'Real map! Sumida & Arakawa Rivers, Yamanote loop, Tokyo Bay, Skytree & Fuji.',stat:'🗼 JAPAN',
+  tokyo:{name:'TOKYO',emoji:'🗼',desc:'Skytree, Tokyo Tower, Shibuya Crossing & Mt. Fuji view.',stat:'🗼 JAPAN',
     sky:0x9db8ec,fog:0xf3d9dc,sun:0xffe9d2,ground:'#9aa5b1',block:'#bcc4cf',road:'#46465e',water:'#3a9ad9',park:'#6fbf73',
     palette:['#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#ffc6ff','#ffadad','#bdb2ff','#f6bd60','#f7aef8'],
     land:[
@@ -141,7 +163,7 @@ const CITIES={
       {type:'shibuya',name:'Shibuya Crossing',x:620,y:1220},
       {type:'castle',name:'Imperial Palace',x:1120,y:870}],
     spawn:{x:1050,y:1080}},
-  hk:{name:'HONG KONG',emoji:'🌃',desc:'Real map! Victoria Harbour between Kowloon & Hong Kong Island, Lantau & The Peak.',stat:'🌃 HONG KONG',
+  hk:{name:'HONG KONG',emoji:'🌃',desc:'Victoria Harbour, IFC & ICC towers, Star Ferry & The Peak.',stat:'🌃 HONG KONG',
     sky:0x7fa8dd,fog:0xf2cfc0,sun:0xffe3c2,ground:'#8fa3b8',block:'#b2c2d4',road:'#3d405b',water:'#1f7a8c',park:'#4caf7d',
     palette:['#f9c74f','#f9844a','#90be6d','#43aa8b','#577590','#f3722c','#f8961e','#bdb2ff','#ffc8dd','#a8dadc'],
     land:[
@@ -200,18 +222,20 @@ const CITIES={
     spawn:{x:1350,y:500}}
 };
 const MODES={
-  city:{name:'CITY DESTRUCTION',emoji:'🏙️',desc:'Smash 80% of the city. The army tries to stop you!',stat:'SOLO SMASH'},
-  vs:{name:'1-vs-1',emoji:'⚔️',desc:'Battle a CPU kaiju! Landmark relics heal + boost you.',stat:'KO TO WIN'},
-  royale:{name:'BATTLE ROYALE',emoji:'👑',desc:'All 3 kaiju fight! Highest score in 3 minutes wins.',stat:'⏱ 3:00'}
+  city:{name:'CITY DESTRUCTION',emoji:'🏙️',desc:'Smash 80% of the city to win! Army and air-force waves keep coming to stop you — stomp, blast and roar them away.',stat:'🏙️ SOLO SMASH · 80% TO WIN'},
+  vs:{name:'1-vs-1',emoji:'⚔️',desc:'You vs a CPU kaiju, starting at opposite corners. The army attacks you both. Destroy ⭐ landmarks for relics that heal and boost you. KO your rival to win!',stat:'⚔️ KO TO WIN · RELICS + POWER-UPS'},
+  royale:{name:'BATTLE ROYALE',emoji:'👑',desc:'All 4 kaiju in one city, one in each corner! 3 minutes on the clock — smash, grab relics and hurt rivals. Highest score wins, watch the live pie chart!',stat:'👑 4 KAIJU · ⏱ 3:00 · TOP SCORE WINS'},
+  mp:{name:'MULTIPLAYER',emoji:'🌐',desc:'Battle your friends online! One player creates a room and gets a code — friends join with the code, pick a kaiju, and fight in the same city. Up to 4 players, CPU fills empty slots.',stat:'🌐 2-4 PLAYERS ONLINE · ROOM CODE'}
 };
 /* Battle-mode corner spawns per city: [player NW, CPU SE (diagonally
-   opposite), second CPU NE for Battle Royale]. Targets sit in each map's
+   opposite), then NE and SW CPUs so Battle Royale puts one kaiju in
+   each of the four corners]. Targets sit in each map's
    corner districts on land; cornerSpawn() nudges to the nearest valid
    spot (on land, clear of buildings/landmarks) at game start. */
 const BATTLE_SPAWNS={
-  nyc:[{x:300,y:300},{x:2280,y:1420},{x:2300,y:320}],
-  tokyo:[{x:320,y:320},{x:2150,y:1360},{x:2220,y:320}],
-  hk:[{x:320,y:320},{x:2150,y:1160},{x:2300,y:320}]
+  nyc:[{x:300,y:300},{x:2280,y:1420},{x:2300,y:320},{x:300,y:1330}],
+  tokyo:[{x:320,y:320},{x:2150,y:1360},{x:2220,y:320},{x:320,y:1360}],
+  hk:[{x:320,y:320},{x:2150,y:1160},{x:2300,y:320},{x:300,y:1320}]
 };
 const RELICS={
   heal:{name:'HEAL',icon:'💚',color:'#69f0ae'},
@@ -256,8 +280,8 @@ function buildWorldData(cityKey){
   const city=CITIES[cityKey],buildings=[];
   for(let gx=165;gx<WORLD.w-80;gx+=128){
     for(let gy=140;gy<WORLD.h-80;gy+=128){
-      if(Math.random()<.05)continue;
-      const n=Math.random()<.4?2:1;
+      if(srand()<.05)continue;
+      const n=srand()<.4?2:1;
       for(let i=0;i<n;i++){
         const x=gx+(n===2?(i?40:-40):rnd(-18,18)),y=gy+(n===2?rnd(-32,32):rnd(-18,18));
         if(blockedSpot(city,x,y,18))continue;
@@ -273,7 +297,7 @@ function buildWorldData(cityKey){
         const hp=Math.round(hgt*1.15);
         buildings.push({x,y,w:rnd(64,92),d:rnd(52,72),h:hgt,hp,maxhp:hp,
           color:city.palette[irnd(0,city.palette.length-1)],type:'block',
-          seed:Math.random()*100,alive:true,fire:0,tilt:0,crushCd:0,deadT:0,shakeT:0,burnT:0});
+          seed:srand()*100,alive:true,fire:0,tilt:0,crushCd:0,deadT:0,shakeT:0,burnT:0});
       }
     }
   }
@@ -284,7 +308,7 @@ function buildWorldData(cityKey){
     const isNature=(lm.type==='fuji'||lm.type==='peak'||lm.type==='buddha'||lm.type==='torii'||lm.type==='bridge'||lm.type==='ferry');
     buildings.push({x:lm.x,y:lm.y,w:112,d:86,h:lm.type==='skytree'||lm.type==='wtc'||lm.type==='icc'?275:215,
       hp:isNature?420:620,maxhp:isNature?420:620,baseMaxhp:isNature?420:620,color:LM_COLOR[lm.type]||'#f1fa8c',type:lm.type,name:lm.name,
-      seed:Math.random()*100,alive:true,fire:0,tilt:0,crushCd:0,landmark:true,deadT:0,shakeT:0,burnT:0});
+      seed:srand()*100,alive:true,fire:0,tilt:0,crushCd:0,landmark:true,deadT:0,shakeT:0,burnT:0});
   }
   const trees=[];
   for(const poly of city.parks){
@@ -295,14 +319,14 @@ function buildWorldData(cityKey){
       const x=rnd(x0+18,x1-18),y=rnd(y0+18,y1-18);
       if(!pointInPoly(x,y,poly))continue;
       if(city.landmarks.some(lm=>dist2(x,y,lm.x,lm.y)<125*125))continue;
-      trees.push({x,y,s:rnd(.85,1.45),pink:cityKey==='tokyo'&&Math.random()<.6});placed++;
+      trees.push({x,y,s:rnd(.85,1.45),pink:cityKey==='tokyo'&&srand()<.6});placed++;
     }
   }
   for(let i=0;i<420&&trees.length<280;i++){
     const x=rnd(90,WORLD.w-90),y=rnd(80,WORLD.h-80);
     if(blockedSpot(city,x,y,-14))continue;
     if(city.landmarks.some(lm=>dist2(x,y,lm.x,lm.y)<125*125))continue;
-    trees.push({x,y,s:rnd(.7,1.15),pink:cityKey==='tokyo'&&Math.random()<.3});
+    trees.push({x,y,s:rnd(.7,1.15),pink:cityKey==='tokyo'&&srand()<.3});
   }
   return{buildings,trees};
 }

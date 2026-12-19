@@ -1,6 +1,5 @@
-/* Kaiju Rampage 3D v1.1.1 — effects.js: particles, beams, explosions */
+/* Kaiju Rampage 3D v1.4.0 — effects.js: particles, beams, explosions */
 "use strict";
-
 /* ============ PARTICLES / FLOATERS / BEAMS ============ */
 const PMAX=2800;
 const parts=[];
@@ -93,7 +92,7 @@ function updateFloaters(dt){
 /* beams: pooled cylinders */
 const beamGroup=new THREE.Group();scene.add(beamGroup);
 const beamMeshes=[];
-for(let i=0;i<64;i++){
+for(let i=0;i<110;i++){
   const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,12,1,true),
     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,
       blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
@@ -119,20 +118,21 @@ function renderBeams(beams,t){
   const flick=.78+Math.random()*.45;
   for(const bm of beams){
     const cfg=KAIJU[bm.kind||selKaiju];
+    const pow=bm.pow||0;
     if(bm.kind==='ghidorah'){
-      // jagged lightning chain
+      // jagged lightning chain, thicker when charged
       const segs=7;let px=bm.x1,ph=bm.h1,pz=bm.z1;
       for(let s=1;s<=segs&&idx<beamMeshes.length;s++){
         const u=s/segs;
         const nx=lerp(bm.x1,bm.x2,u)+(s<segs?rnd(-26,26):0);
         const nh=lerp(bm.h1,bm.h2,u)+(s<segs?rnd(-20,20):0);
         const nz=lerp(bm.z1,bm.z2,u)+(s<segs?rnd(-26,26):0);
-        setBeam(beamMeshes[idx++],px,ph,pz,nx,nh,nz,7.5*flick,cfg.beamColor,.55);
-        if(idx<beamMeshes.length)setBeam(beamMeshes[idx++],px,ph,pz,nx,nh,nz,2.8*flick,cfg.beamCore,.95);
+        setBeam(beamMeshes[idx++],px,ph,pz,nx,nh,nz,7.5*(1+pow*1.5)*flick,cfg.beamColor,.55);
+        if(idx<beamMeshes.length)setBeam(beamMeshes[idx++],px,ph,pz,nx,nh,nz,2.8*(1+pow*1.5)*flick,cfg.beamCore,.95);
         px=nx;ph=nh;pz=nz;
       }
     }else{
-      const main=bm.main,bs=main?(cfg.beamScale||1):1; /* Godzilla's beam is much fatter */
+      const main=bm.main,bs=(main?(cfg.beamScale||1):1)*(1+pow*1.45); /* charged = much fatter */
       if(idx<beamMeshes.length)setBeam(beamMeshes[idx++],bm.x1,bm.h1,bm.z1,bm.x2,bm.h2,bm.z2,(main?21:9)*bs*flick,cfg.beamColor,.30);
       if(idx<beamMeshes.length)setBeam(beamMeshes[idx++],bm.x1,bm.h1,bm.z1,bm.x2,bm.h2,bm.z2,(main?11:5)*bs*flick,cfg.beamColor,.75);
       if(idx<beamMeshes.length)setBeam(beamMeshes[idx++],bm.x1,bm.h1,bm.z1,bm.x2,bm.h2,bm.z2,(main?4.6:2.4)*bs*flick,cfg.beamCore,.98);
@@ -144,11 +144,11 @@ function renderBeams(beams,t){
     const cfg0=KAIJU[b0.kind||selKaiju];
     impactGlow.visible=true;
     impactGlow.position.set(b0.x2-WORLD.w/2,b0.h2,b0.z2-WORLD.h/2);
-    const s=150*(cfg0.beamScale||1)*flick;impactGlow.scale.set(s,s,1);
+    const s=150*(cfg0.beamScale||1)*(1+(b0.pow||0)*1.3)*flick;impactGlow.scale.set(s,s,1);
     impactGlow.material.color.set(cfg0.beamColor);
     impactLight.position.copy(impactGlow.position);
     impactLight.color.set(cfg0.beamColor);
-    impactLight.intensity=2600*(cfg0.beamScale||1)*flick;
+    impactLight.intensity=2600*(cfg0.beamScale||1)*(1+(b0.pow||0))*flick;
   }else{
     impactGlow.visible=false;impactLight.intensity=0;
   }
@@ -215,7 +215,18 @@ function updateRings(dt){
 /* projectile meshes */
 function buildProjectileMesh(p){
   const g=new THREE.Group();
-  if(p.kind==='shell'){
+  if(p.kind==='fireball'){
+    const sc=p.size||1;
+    const core=sph(g,'#ffe082',0,0,0,17*sc,17*sc,17*sc,.3);
+    core.material=mat('#ffe082',.3,0,{emissive:new THREE.Color('#ffb300'),emissiveIntensity:2.4});
+    core.castShadow=false;
+    const shell=sph(g,'#ff6d00',0,0,0,27*sc,27*sc,27*sc,.35);
+    shell.material=mat('#ff6d00',.35,0,{emissive:new THREE.Color('#ff5722'),emissiveIntensity:1.7,transparent:true,opacity:.72});
+    shell.castShadow=false;p.flame=shell;
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:SOFT,color:0xff8a3c,transparent:true,
+      opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}));
+    glow.scale.set(150*sc,150*sc,1);g.add(glow);
+  }else if(p.kind==='shell'){
     const m=sph(g,'#ffd54f',0,0,0,7,4.6,11,.3);
     m.material=mat('#ffd54f',.3,0,{emissive:new THREE.Color('#ff9800'),emissiveIntensity:1.8});
     m.castShadow=false;

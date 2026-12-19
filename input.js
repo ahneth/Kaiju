@@ -1,29 +1,31 @@
-/* Kaiju Rampage 3D v1.1.1 — input.js: keyboard, joystick, buttons */
+/* Kaiju Rampage 3D v1.4.0 — input.js: keyboard, joystick, buttons */
 "use strict";
-
 /* ============ INPUT ============ */
 const keys={};let joy={active:false,dx:0,dy:0,id:null};
 let beamHeld=false;
 addEventListener('keydown',e=>{
+  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
   keys[e.key.toLowerCase()]=true;
   if(!G)return;
   if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause();
   if(G.state!=='playing')return;
-  if(e.key===' ')doStomp(G.kaiju);
-  if(e.key==='k'||e.key==='K'||e.key==='l'||e.key==='L')doSpecial(G.kaiju);
+  if(e.key===' ')playerAction('stomp');
+  if(e.key==='k'||e.key==='K'||e.key==='l'||e.key==='L')playerAction('special');
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function bindHold(id,down,up){
   const el=document.getElementById(id);
-  const start=e=>{e.preventDefault();initAudio();down();};
+  const start=e=>{e.preventDefault();initAudio();
+    try{el.setPointerCapture(e.pointerId);}catch(err){}
+    down();};
   const end=e=>{e.preventDefault();if(up)up();};
   el.addEventListener('pointerdown',start);
   el.addEventListener('pointerup',end);el.addEventListener('pointerleave',end);el.addEventListener('pointercancel',end);
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
-bindHold('btnStomp',()=>{if(G&&G.state==='playing')doStomp(G.kaiju);});
-bindHold('btnRoar',()=>{if(G&&G.state==='playing')doSpecial(G.kaiju);});
+bindHold('btnStomp',()=>{if(G&&G.state==='playing')playerAction('stomp');});
+bindHold('btnRoar',()=>{if(G&&G.state==='playing')playerAction('special');});
 bindHold('btnBeam',()=>{beamHeld=true;},()=>{beamHeld=false;});
 (function(){
   const stick=document.getElementById('stick'),nub=document.getElementById('nub');

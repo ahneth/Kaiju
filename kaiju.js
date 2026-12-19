@@ -1,6 +1,5 @@
-/* Kaiju Rampage 3D v1.1.1 — kaiju.js: SD kaiju models */
+/* Kaiju Rampage 3D v1.4.0 — kaiju.js: SD kaiju models */
 "use strict";
-
 /* ============ SD KAIJU MODELS ============ */
 function addEyes(p,y,z,spread,s,eyeCol,glow){
   const refs={};
@@ -40,6 +39,11 @@ function tailChain(p,color,segs,rad,len,rise){
   }
   return g;
 }
+function addChargeGlow(parent,x,y,z,color){
+  const g=sph(parent,color,x,y,z,8,8,8,.35);
+  g.material=mat(color,.35,0,{emissive:new THREE.Color(color),emissiveIntensity:2.6,transparent:true,opacity:.95});
+  g.visible=false;g.castShadow=false;return g;
+}
 function buildKaiju(kind){
   const group=new THREE.Group(),body=new THREE.Group();group.add(body);
   const R={group,body,kind,heads:[],wings:[]};
@@ -77,6 +81,7 @@ function buildKaiju(kind){
     for(let i=0;i<3;i++){const fin=add(head,new THREE.ConeGeometry(8-i,19-i*2.5,4),R.finMat,0,42-i*3,-14-i*13,-.4,Math.PI/4,0);fin.scale.z=.42;}
     addEyes(head,6,42,19,1.05);
     R.mouth=addMouth(head,0,-24,54,1.05);
+    R.chargeGlow=addChargeGlow(head,0,-22,62,'#7fe3ff');
     R.mouthY=134;
   }
   else if(kind==='ghidorah'){
@@ -124,12 +129,76 @@ function buildKaiju(kind){
         cone(head,'#fff3d6',sx*17,30,-6,5,42,.5,0,-sx*.55,10,.45);
       for(const dx of[-13,0,13])cone(head,dark,dx,27,-13,6,24,-.35,0,0,8);
       addEyes(head,4,27,13,.78);
+      head.userData.chargeGlow=addChargeGlow(head,0,-15,44,'#ffe14d');
       const m=addMouth(head,0,-17,38,.78);
       head.userData.mouth=m;
       R.heads.push(head);
     });
     R.mouth=R.heads[1].userData.mouth;
     R.mouthY=212;
+  }
+  else if(kind==='gamera'){
+    /* SD Gamera: chubby green body, cream belly, huge domed shell with
+       hexagon plates readable from behind, lower-jaw tusks. */
+    const skin='#5da85a',dark='#3f7d43',light='#8fce7e',shellCol='#4e5d3a';
+    R.tail=tailChain(body,dark,3,15,78,10);R.tail.position.set(0,42,-46);
+    R.legL=limb(body,dark,-30,54,8,54,22,'#356b39');
+    R.legR=limb(body,dark,30,54,8,54,22,'#356b39');
+    sph(body,skin,0,84,4,56,58,50,.58);
+    sph(body,'#f3e5c3',0,70,34,37,47,26,.66); /* cream belly / plastron */
+    for(let i=0;i<3;i++){
+      const ring=add(body,new THREE.TorusGeometry(26-i*2,2.4,8,24,Math.PI*.85),mat('#d9c69a',.72),
+        0,92-i*20,56,0,0,Math.PI*1.08);
+      ring.castShadow=false;
+    }
+    box(body,'#e7d7ae',0,70,58,5,74,4,0,0,0,.7);
+    /* domed shell */
+    const shell=new THREE.Group();shell.position.set(0,96,-24);body.add(shell);R.shell=shell;
+    sph(shell,shellCol,0,-4,-10,63,57,42,.72);
+    const rim=add(shell,new THREE.TorusGeometry(57,8.5,12,40),mat('#8a9a5b',.68),0,-4,6,0,0,0);
+    rim.scale.set(1.06,.98,1);
+    const plateCols=['#5c6e42','#687a4a','#54663c','#71834f'];
+    const plates=[[0,28],[0,0],[0,-30],[-27,18],[27,18],[-31,-12],[31,-12],[-21,-40],[21,-40],[-47,-2],[47,-2]];
+    plates.forEach((pp,i)=>{
+      const px=pp[0],py=pp[1];
+      const pz=-10-Math.sqrt(Math.max(60,42*42*(1-(px/63)*(px/63)-((py+4)/57)*((py+4)/57))))*.92;
+      const plate=cyl(shell,plateCols[i%4],px,py,pz,17,19,8,Math.PI/2,0,0,6,.78);
+      plate.rotation.y=px*.006;plate.rotation.x=Math.PI/2-py*.005;
+      const dot=sph(shell,'#93a86b',px,py,pz-5,4.4,4.4,2.6,.7);dot.castShadow=false;
+    });
+    for(let i=0;i<9;i++){ /* shell-edge spikes */
+      const a=(i/8-.5)*Math.PI*1.5;
+      cone(shell,'#d9c69a',Math.sin(a)*63,Math.cos(a)*55-4,-2,6,20,0,0,-a,8,.6);
+    }
+    /* jet holes + fire jets for JET SPIN (hidden until spinning) */
+    R.jets=[];
+    [[-60,2,1],[60,2,-1],[-40,-48,1],[40,-48,-1]].forEach(jp=>{
+      sph(shell,'#26331f',jp[0],jp[1],10,11,11,6,.8);
+      const jet=cone(shell,'#ff9a3c',jp[0]-jp[2]*26,jp[1],10,13,52,0,0,jp[2]*Math.PI/2,14,.4);
+      jet.material=mat('#ff9a3c',.4,0,{emissive:new THREE.Color('#ff7a00'),emissiveIntensity:2,transparent:true,opacity:.94});
+      jet.castShadow=false;jet.visible=false;R.jets.push(jet);
+      const core=cone(shell,'#ffe082',jp[0]-jp[2]*18,jp[1],10,6.5,34,0,0,jp[2]*Math.PI/2,12,.4);
+      core.material=mat('#ffe082',.4,0,{emissive:new THREE.Color('#ffb300'),emissiveIntensity:2.2,transparent:true,opacity:.95});
+      core.castShadow=false;core.visible=false;R.jets.push(core);
+    });
+    R.armL=limb(body,skin,-54,112,16,44,15,dark);
+    R.armR=limb(body,skin,54,112,16,44,15,dark);
+    R.armL.rotation.z=.5;R.armR.rotation.z=-.5;
+    const head=new THREE.Group();head.position.set(0,166,16);body.add(head);R.heads.push(head);
+    sph(head,skin,0,0,0,47,43,43,.58);
+    sph(head,light,0,-14,30,34,26,29,.58);
+    sph(head,'#2e4d2a',-12,0,56,4.4,3.4,3);sph(head,'#2e4d2a',12,0,56,4.4,3.4,3);
+    sph(head,dark,-20,20,32,16,9,12);sph(head,dark,20,20,32,16,9,12);
+    for(const sx of[-1,1]) /* white tusks up from the lower jaw */
+      cone(head,'#fff8e1',sx*24,-22,48,7,30,0,0,-sx*.16,10,.42);
+    for(let i=0;i<3;i++)cone(head,dark,(i-1)*16,42,-8-Math.abs(i-1)*4,6,20,-.35,0,(1-i)*.3,8,.6);
+    addEyes(head,7,40,19,1.05);
+    R.mouth=addMouth(head,0,-26,52,1.02);
+    R.chargeGlow=addChargeGlow(head,0,-24,62,'#ffb74d');
+    R.mouthY=142;
+    /* base transforms so JET SPIN can tuck limbs/head into the shell */
+    R.base={head:head.position.clone(),armL:R.armL.position.clone(),armR:R.armR.position.clone(),
+      legL:R.legL.position.clone(),legR:R.legR.position.clone(),tail:R.tail.position.clone()};
   }
   else{ // MECHA
     const steel='#d3dbe0',darkSteel='#a7b4bc',darker='#7e8d96';
@@ -189,16 +258,53 @@ function buildKaiju(kind){
     R.beacon.material=R.beaconMat;
     addEyes(head,12,39,20,1.02,'#eaf6ff',true);
     R.mouth=addMouth(head,0,-30,52,.9);
+    R.chargeGlow=addChargeGlow(body,0,104,72,'#cfe8ff');
     R.mouthY=142;
   }
   return R;
 }
 function animateKaiju(R,t,moving,walk,opts){
   opts=opts||{};
-  const bob=moving?Math.abs(Math.sin(walk))*8:Math.sin(t*2.2)*2.6;
+  const tuck=R.kind==='gamera'?(opts.tuck||0):0;
+  let bob=moving?Math.abs(Math.sin(walk))*8:Math.sin(t*2.2)*2.6;
+  if(R.kind==='gamera'&&opts.stompT>0) /* shell-bounce hop, belly-first landing */
+    bob+=Math.sin(clamp((.45-opts.stompT)/.45,0,1)*Math.PI)*40;
+  if(tuck>0)bob+=tuck*30; /* jet spin hovers */
   const squash=opts.stompT>0?1-Math.sin((.32-opts.stompT)/.32*Math.PI)*.15:1;
   const happy=opts.happy?Math.abs(Math.sin(t*6))*16:0;
   R.body.position.y=bob+happy;
+  if(R.kind==='gamera'){
+    R.body.rotation.y=(opts.spinAngle||0)*tuck;
+    R.body.rotation.z=opts.dizzy?Math.sin(t*9)*.13:Math.sin(t*2.2)*.015;
+    if(R.base){
+      const tuckPart=(obj,base,tx,ty,tz,shrink)=>{
+        if(!obj)return;
+        obj.position.set(lerp(base.x,tx,tuck),lerp(base.y,ty,tuck),lerp(base.z,tz,tuck));
+        const sc=1-tuck*shrink;obj.scale.set(sc,sc,sc);obj.visible=tuck<.96;
+      };
+      tuckPart(R.heads[0],R.base.head,0,118,-8,.88);
+      tuckPart(R.armL,R.base.armL,-30,96,-6,.9);
+      tuckPart(R.armR,R.base.armR,30,96,-6,.9);
+      tuckPart(R.legL,R.base.legL,-18,58,-8,.9);
+      tuckPart(R.legR,R.base.legR,18,58,-8,.9);
+      tuckPart(R.tail,R.base.tail,0,52,-40,.9);
+      if(R.heads[0]&&opts.dizzy)R.heads[0].rotation.z=Math.sin(t*10)*.34;
+      else if(R.heads[0])R.heads[0].rotation.z=0;
+    }
+    if(R.jets)for(const jet of R.jets){
+      jet.visible=tuck>.45;
+      if(jet.visible){const fs=(.8+Math.sin(t*34+jet.position.x)*.35)*tuck;jet.scale.set(fs,fs,fs);}
+    }
+  }
+  { /* charge glow: mouth / chest / all three heads, grows with power */
+    const ch=opts.charge||0;
+    const glows=R.kind==='ghidorah'?R.heads.map(h=>h.userData.chargeGlow):[R.chargeGlow];
+    for(const gl of glows){if(!gl)continue;
+      gl.visible=ch>0;
+      if(ch>0){const cs=(5+ch*30+Math.sin(t*26)*2.2)*(R.kind==='ghidorah'?.72:1);
+        gl.scale.set(cs,cs,cs);}
+    }
+  }
   R.body.scale.set(2-squash>1.12?1.12:1+(1-squash)*.7,squash,1+(1-squash)*.7);
   const swing=moving?Math.sin(walk)*.62:Math.sin(t*2.2)*.05;
   if(R.legL){R.legL.rotation.x=swing;R.legR.rotation.x=-swing;}
@@ -220,14 +326,15 @@ function animateKaiju(R,t,moving,walk,opts){
       h.rotation.y=Math.sin(t*1.4)*.07;
     }
   });
-  const mouthOpen=opts.roarT>0||opts.beamOn;
+  const mouthOpen=opts.roarT>0||opts.beamOn||(opts.charge||0)>0||opts.dizzy;
   const mouths=R.kind==='ghidorah'?R.heads.map(h=>h.userData.mouth):[R.mouth];
   for(const m of mouths){if(!m)continue;
     m.open.visible=!!mouthOpen;m.smile.visible=!mouthOpen;
     if(mouthOpen){const s=opts.roarT>0?1.3:1;m.open.scale.set(s,s,s);}}
-  if(R.finMat)R.finMat.emissiveIntensity=opts.beamOn?2.2+Math.sin(t*26)*.7:(R.kind==='mecha'?.18:.45+Math.sin(t*3)*.14);
-  if(R.chestMat)R.chestMat.emissiveIntensity=opts.beamOn?3:1+Math.sin(t*4)*.45;
-  if(R.beaconMat)R.beaconMat.emissiveIntensity=Math.sin(t*6)>0?2.2:.4;
+  const chg=opts.charge||0;
+  if(R.finMat)R.finMat.emissiveIntensity=(opts.beamOn?2.2+Math.sin(t*26)*.7:(R.kind==='mecha'?.18:.45+Math.sin(t*3)*.14))+chg*2.6;
+  if(R.chestMat)R.chestMat.emissiveIntensity=(opts.beamOn?3:1+Math.sin(t*4)*.45)+chg*3.2;
+  if(R.beaconMat)R.beaconMat.emissiveIntensity=chg>0?(Math.sin(t*22)>0?3.4:.6):(Math.sin(t*6)>0?2.2:.4);
   if(R.flame){R.flame.visible=!!moving;
     if(moving){const s=.85+Math.sin(t*27)*.3;R.flame.scale.set(s,1.1+Math.sin(t*31)*.35,s);}}
 }

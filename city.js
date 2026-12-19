@@ -1,6 +1,5 @@
-/* Kaiju Rampage 3D v1.1.1 — city.js: city textures + labels */
+/* Kaiju Rampage 3D v1.4.0 — city.js: city textures + labels */
 "use strict";
-
 /* ============ CITY SCENE ============ */
 let worldGroup=null,sceneAnims=[],kaijuModel=null,previewPos=null;
 let facadeCache={};

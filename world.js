@@ -1,6 +1,5 @@
-/* Kaiju Rampage 3D v1.1.1 — world.js: boats + building the 3D city scene */
+/* Kaiju Rampage 3D v1.4.0 — world.js: boats + building the 3D city scene */
 "use strict";
-
 function buildBoat(x,y,s,hull,sail){
   const g=new THREE.Group();
   g.position.set(x-WORLD.w/2,0,y-WORLD.h/2);g.scale.setScalar(s);
@@ -19,7 +18,7 @@ function buildBoat(x,y,s,hull,sail){
   sceneAnims.push(t=>{g.position.y=baseY+Math.sin(t*1.5+ph)*2.6;g.rotation.z=Math.sin(t*1.1+ph)*.035;});
   return g;
 }
-function buildScene(cityKey,kaijuKey){
+function buildScene(cityKey,kaijuKey,seed){
   if(worldGroup){
     scene.remove(worldGroup);
     worldGroup.traverse(o=>{
@@ -33,7 +32,9 @@ function buildScene(cityKey,kaijuKey){
   scene.fog=new THREE.Fog(city.fog,2400,6400);
   sun.color.set(city.sun);rim.color.set(city.sun);
   worldGroup=new THREE.Group();scene.add(worldGroup);
+  if(seed!=null)seededRng=mulberry32(seed);
   const data=buildWorldData(cityKey);
+  data.buildings.forEach((b,i)=>b.id=i); /* stable building ids for multiplayer sync */
   // ocean + diorama base
   const ocean=add(worldGroup,new THREE.CircleGeometry(4600,40),
     mat(shadeHex(city.water,.82),.32,.05),0,-58,0,-Math.PI/2,0,0);
@@ -192,5 +193,6 @@ function buildScene(cityKey,kaijuKey){
   worldGroup.add(kaijuModel.group);
   previewPos={x:city.spawn.x,y:city.spawn.y};
   kaijuModel.group.position.set(previewPos.x-WORLD.w/2,0,previewPos.y-WORLD.h/2);
+  seededRng=null;
   return data;
 }

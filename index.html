@@ -8,10 +8,10 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"/>
-<link rel="manifest" href="manifest.webmanifest?v=1.1.1"/>
+<link rel="manifest" href="manifest.webmanifest?v=1.4.0"/>
 <meta name="theme-color" content="#1a1238"/>
 <title>Kaiju Rampage 3D — SD City Smash</title>
-<link rel="stylesheet" href="style.css?v=1.1.1"/>
+<link rel="stylesheet" href="style.css?v=1.4.0"/>
 </head>
 <body>
 <div id="gl"></div>
@@ -23,7 +23,8 @@
     <div class="hudbox" id="hpwrap">
       <div class="barlabel"><span id="hpname">GODZILLA</span><span id="hptext">100</span></div>
       <div class="bar"><i id="hpfill" style="width:100%"></i></div>
-      <div class="bar" id="enbar"><i id="enfill" style="width:100%"></i></div>
+      <div id="enlabel"><span>⚡ BEAM</span><span id="chargeLabel"></span></div>
+      <div class="bar" id="enbar"><i id="enfill" style="width:100%"></i><i id="chargefill" style="width:0%"></i><span class="tick" style="left:33.3%"></span><span class="tick" style="left:66.6%"></span></div>
     </div>
     <div class="hudbox" id="scorebox">
       <div class="big" id="scoretext">0</div>
@@ -38,8 +39,10 @@
     <div id="battleBars" class="hidden"></div>
   </div>
   <div id="timerPill" class="hidden">⏱ 3:00</div>
+  <div id="pingPill" class="hidden">🌐 …</div>
   <div id="objective">Smash 80% of the city to win — drag to look around!</div>
   <div id="banner"></div>
+  <div id="chargeHint" class="gone">👉 Tap BEAM = quick blast · HOLD = charge Lv3!</div>
   <div id="stick"><div id="nub"></div></div>
   <div id="btns">
     <button class="abtn" id="btnStomp">👣<br>STOMP<i class="cd"></i></button>
@@ -50,33 +53,125 @@
 
 <div class="overlay" id="menu">
   <div class="panel">
-    <h1>KAIJU RAMPAGE <span class="d3">3D!</span></h1>
-    <p class="sub">Pick a mode, a cute monster and a city. SMASH IT ALL! 🦖💥</p>
-    <div class="ver">v1.1.1</div>
-    <h2>1 · Choose a mode</h2>
-    <div class="cards" id="modeCards"></div>
-    <h2>2 · Choose your Kaiju</h2>
-    <div class="cards" id="kaijuCards"></div>
-    <h2>3 · Choose a city</h2>
-    <div class="cards" id="cityCards"></div>
-    <button class="bigbtn" id="startBtn">▶ START RAMPAGE!</button>
-    <div class="how" id="howText">
-      <b>Move:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows / joystick &nbsp;·&nbsp;
-      <b>Stomp:</b> <kbd>Space</kbd> &nbsp;·&nbsp; <b>Beam:</b> hold <kbd>J</kbd> &nbsp;·&nbsp; <b>Special:</b> <kbd>K</kbd> &nbsp;·&nbsp;
-      <b>Look:</b> drag / <kbd>Q</kbd><kbd>E</kbd> &nbsp;·&nbsp; <b>Pause:</b> <kbd>P</kbd><br>
-      Walk into buildings to crush them. Tanks, helicopters and jets will fight back!<br>
-      🦖 Godzilla <b>ROAR</b> stuns them · 🤖 Mecha <b>MISSILES</b> auto-aim explosive rockets at enemies · 🐲 Ghidorah <b>ANTI-GRAV</b> lifts enemies up and smashes them down! Smash <b>80%</b> of the city to win.
+    <div class="menu-top">
+      <h1>KAIJU RAMPAGE <span class="d3">3D!</span></h1>
+      <button class="iconbtn" id="menuSoundBtn" aria-label="Sound on or off">🔊</button>
     </div>
+    <p class="sub">Pick a mode, a cute monster and a city. SMASH IT ALL! 🦖💥</p>
+    <div class="ver">v1.4.0</div>
+    <div id="stepBar">
+      <button class="stepchip" data-step="1">1 · Mode</button>
+      <button class="stepchip" data-step="2">2 · Kaiju</button>
+      <button class="stepchip" data-step="3">3 · City</button>
+    </div>
+
+    <section class="menu-step" id="stepMode">
+      <h2>Choose a mode</h2>
+      <div class="mode-list" id="modeCards"></div>
+      <div class="menu-nav"><span></span><button class="navbtn primary" id="modeNext">Next: Kaiju ›</button></div>
+      <div class="how compact" id="howText"></div>
+    </section>
+
+    <section class="menu-step hidden" id="stepKaiju">
+      <h2>Choose your Kaiju</h2>
+      <div class="scroller-wrap">
+        <button class="scroll-arrow" id="kaijuPrev" aria-label="Previous kaiju">‹</button>
+        <div id="kaijuCards"></div>
+        <button class="scroll-arrow" id="kaijuNext" aria-label="Next kaiju">›</button>
+      </div>
+      <div id="kaijuDots"></div>
+      <div class="swipe-hint">👈 swipe to see all 4 kaiju 👉</div>
+      <div class="menu-nav">
+        <button class="navbtn ghost" id="kaijuBack">‹ Back</button>
+        <button class="navbtn primary" id="kaijuNextBtn">Next: City ›</button>
+      </div>
+    </section>
+
+    <section class="menu-step hidden" id="stepMp">
+      <h2>🌐 Multiplayer</h2>
+      <div class="mp-box">
+        <label class="mp-label" for="mpName">Your name</label>
+        <input id="mpName" class="mp-input" maxlength="14" autocomplete="off"
+          placeholder="e.g. KaijuFan" enterkeyhint="done"/>
+        <div class="mp-two">
+          <button class="navbtn primary mp-big" id="mpHostBtn">👑 Create Room</button>
+          <button class="navbtn mp-big" id="mpJoinShowBtn">🚪 Join Room</button>
+        </div>
+        <div id="mpJoinBox" class="hidden">
+          <label class="mp-label" for="mpCode">Room code from your friend</label>
+          <div class="mp-code-row">
+            <input id="mpCode" class="mp-input mp-code-input" maxlength="12" autocomplete="off"
+              autocapitalize="characters" placeholder="KAIJU-XXXXXX" enterkeyhint="go"/>
+            <button class="navbtn primary" id="mpJoinBtn">Join ›</button>
+          </div>
+        </div>
+        <p class="mp-note">The host creates a room and shares the code.
+          Everyone needs the game open on the internet — no account, no server to run.
+          Up to 4 players; CPU kaiju fill empty slots.</p>
+        <p class="mp-status" id="mpStatus"></p>
+      </div>
+      <div class="menu-nav">
+        <button class="navbtn ghost" id="mpBackBtn">‹ Back</button>
+        <span></span>
+      </div>
+    </section>
+
+    <section class="menu-step hidden" id="stepLobby">
+      <h2 id="lobbyTitle">🌐 Lobby</h2>
+      <div class="mp-box">
+        <div id="lobbyCodeBox" class="hidden">
+          <div class="mp-label">Room code — share it with friends!</div>
+          <div class="mp-roomcode" id="lobbyCode">KAIJU-······</div>
+          <div class="mp-two">
+            <button class="navbtn" id="mpCopyCodeBtn">📋 Copy code</button>
+          </div>
+        </div>
+        <div class="mp-label">Players</div>
+        <div id="lobbyPlayers"></div>
+        <div class="mp-label">Your kaiju</div>
+        <div class="mp-chips" id="lobbyKaiju"></div>
+        <div id="lobbyHostBox" class="hidden">
+          <div class="mp-label">Battle type (host picks)</div>
+          <div class="mp-chips" id="lobbyMode">
+            <button class="mp-chip" data-mode="vs">⚔️ 1-vs-1</button>
+            <button class="mp-chip" data-mode="royale">👑 Battle Royale</button>
+          </div>
+          <div class="mp-label">City (host picks)</div>
+          <div class="mp-chips" id="lobbyCity"></div>
+        </div>
+        <p class="mp-note" id="lobbyInfo"></p>
+        <p class="mp-status" id="lobbyStatus"></p>
+        <div class="mp-two">
+          <button class="navbtn" id="mpReadyBtn">✅ Ready!</button>
+          <button class="navbtn primary hidden" id="mpStartBtn">▶ START BATTLE!</button>
+        </div>
+      </div>
+      <div class="menu-nav">
+        <button class="navbtn ghost" id="mpLeaveBtn">‹ Leave room</button>
+        <span></span>
+      </div>
+    </section>
+
+    <section class="menu-step hidden" id="stepCity">
+      <h2>Choose a city</h2>
+      <div class="city-list" id="cityCards"></div>
+      <div id="summary"></div>
+      <div class="menu-nav">
+        <button class="navbtn ghost" id="cityBack">‹ Back</button>
+        <button class="navbtn primary" id="startBtn">▶ START RAMPAGE!</button>
+      </div>
+    </section>
   </div>
 </div>
 
 <div class="overlay dim hidden" id="pauseMenu">
   <div class="menu-card">
     <h2>⏸ Paused</h2>
-    <p>The city is holding its breath…</p>
+    <p id="pauseText">The city is holding its breath…</p>
     <button class="mbtn primary" id="resumeBtn">▶ Resume Rampage</button>
     <button class="mbtn" id="restartBtn">↻ Restart Rampage</button>
     <button class="mbtn" id="soundBtn">🔊 Sound: On</button>
+    <button class="mbtn hidden" id="leaveBtn">🚪 Leave Room</button>
     <button class="mbtn" id="quitBtn">🏠 Back to Main Menu</button>
   </div>
 </div>
@@ -97,20 +192,22 @@
   </div>
 </div>
 
-<script src="three.min.js?v=1.1.1"></script>
-<script src="utils.js?v=1.1.1"></script>
-<script src="audio.js?v=1.1.1"></script>
-<script src="data.js?v=1.1.1"></script>
-<script src="scene-setup.js?v=1.1.1"></script>
-<script src="city.js?v=1.1.1"></script>
-<script src="landmarks.js?v=1.1.1"></script>
-<script src="world.js?v=1.1.1"></script>
-<script src="kaiju.js?v=1.1.1"></script>
-<script src="army.js?v=1.1.1"></script>
-<script src="effects.js?v=1.1.1"></script>
-<script src="game.js?v=1.1.1"></script>
-<script src="input.js?v=1.1.1"></script>
-<script src="update.js?v=1.1.1"></script>
-<script src="main.js?v=1.1.1"></script>
+<script src="three.min.js?v=1.4.0"></script>
+<script src="peerjs.min.js?v=1.4.0"></script>
+<script src="utils.js?v=1.4.0"></script>
+<script src="audio.js?v=1.4.0"></script>
+<script src="data.js?v=1.4.0"></script>
+<script src="scene-setup.js?v=1.4.0"></script>
+<script src="city.js?v=1.4.0"></script>
+<script src="landmarks.js?v=1.4.0"></script>
+<script src="world.js?v=1.4.0"></script>
+<script src="kaiju.js?v=1.4.0"></script>
+<script src="army.js?v=1.4.0"></script>
+<script src="effects.js?v=1.4.0"></script>
+<script src="game.js?v=1.4.0"></script>
+<script src="input.js?v=1.4.0"></script>
+<script src="update.js?v=1.4.0"></script>
+<script src="net.js?v=1.4.0"></script>
+<script src="main.js?v=1.4.0"></script>
 </body>
 </html>
