@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — main.js: menu flow + main loop */
+/* Kaiju Rampage 3D v1.5.1 — main.js: menu flow + main loop */
 "use strict";
 /* ============ FLOW ============ */
 const $=id=>document.getElementById(id);
@@ -33,6 +33,7 @@ function clearEntities(){
   for(const f of floaters)scene.remove(f.sp);floaters.length=0;
   for(const r of rings)scene.remove(r.mesh);rings.length=0;
   for(const f of flashes)scene.remove(f.sp);flashes.length=0;
+  clearStompFx();
   renderBeams([],0);
 }
 function toMenu(){
@@ -135,7 +136,7 @@ $('muteBtn').onclick=()=>{initAudio();setMuted(!muted);};
 $('soundBtn').onclick=()=>{initAudio();setMuted(!muted);};
 
 
-/* ============ v1.5.0 STARTUP / TITLE SCREEN ============
+/* ============ v1.5.1 STARTUP / TITLE SCREEN ============
    Fresh load opens on a live miniature battle: all four kaiju
    stomping, beaming and spinning through the city while tanks roll
    and fire and jets scream past, under a slow cinematic orbit.
@@ -207,6 +208,7 @@ function teardownStartupScene(keepBuildings){
   for(const f of floaters)scene.remove(f.sp);floaters.length=0;
   for(const r of rings)scene.remove(r.mesh);rings.length=0;
   for(const f of flashes)scene.remove(f.sp);flashes.length=0;
+  clearStompFx();
   renderBeams([],0);
 }
 function startupCollapseNear(a){
@@ -246,9 +248,7 @@ function startupAction(a){
     burst(a.x,80,a.y,34,['#ff7043','#ffb74d','#ffe082'],320,1,240);
   }else if(roll<.42){ /* stomp */
     a.stompT=a.kind==='gamera'?.45:.32;
-    spawnRing(a.x,4,a.y,205,a.kind==='gamera'?'#ff8a3c':'#ffb450',false);
-    dust(a.x,a.y,30,true,10);
-    burst(a.x,26,a.y,36,['#a1887f','#d7ccc8','#ffb74d'],340,1.2,320);
+    stompImpact(a,.92);
     startupCollapseNear(a);
   }else if(roll<.78){ /* beam / fireball at a rival or building */
     a.charge=.75;a.roarT=.45;
@@ -705,3 +705,4 @@ requestAnimationFrame(loop);
     })
     .catch(function () { /* no worker here: the game still works */ });
 })();
+

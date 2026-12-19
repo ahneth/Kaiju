@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — kaiju.js: SD kaiju models */
+/* Kaiju Rampage 3D v1.5.1 — kaiju.js: SD kaiju models */
 "use strict";
 /* ============ SD KAIJU MODELS ============ */
 function addEyes(p,y,z,spread,s,eyeCol,glow){
@@ -364,3 +364,4 @@ function animateKaiju(R,t,moving,walk,opts){
   if(R.flame){R.flame.visible=!!moving;
     if(moving){const s=.85+Math.sin(t*27)*.3;R.flame.scale.set(s,1.1+Math.sin(t*31)*.35,s);}}
 }
+

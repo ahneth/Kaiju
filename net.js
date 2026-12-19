@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — net.js: PeerJS multiplayer.
+/* Kaiju Rampage 3D v1.5.1 — net.js: PeerJS multiplayer.
    Host-authoritative: the host runs the real simulation (army,
    buildings, landmarks, relics, damage, score, timer). Guests send
    inputs (move direction + beam held, ~15x/sec, plus stomp/special
@@ -24,7 +24,7 @@ const NET_CONFIG={
   host:null,port:null,path:null,secure:null,key:null,
   iceServers:null
 };
-const GAME_VER='1.5.0';
+const GAME_VER='1.5.1';
 const NET={
   peer:null,isHost:false,inRoom:false,playing:false,code:'',
   mySlot:-1,name:'',kind:'godzilla',ready:false,
@@ -691,12 +691,7 @@ function applyNetEvent(ev){
     case 'stomp':{
       if(!a||mine)break;
       a.stompT=a.kind==='gamera'?.45:.32;
-      spawnRing(a.x,4,a.y,cfgOf(a).stompR+(a.kind==='gamera'?85:40),
-        a.kind==='gamera'?'#ff8a3c':'#ffb450',false);
-      dust(a.x,a.y,30,true,10);
-      burst(a.x,26,a.y,40,['#a1887f','#8d6e63','#d7ccc8','#ffb74d'],380,1.3,360);
-      if(nearMe(a.x,a.y))SFX.stomp();
-      shakeNear(a.x,a.y,12);
+      stompImpact(a); /* rings/debris/shake/sound, distance-scaled */
       break;}
     case 'special':{
       if(!a||mine)break;
@@ -1022,11 +1017,7 @@ function playerAction(what){
     if(what==='stomp'){
       if(k.stompCd>0)return;
       k.stompCd=.85;k.stompT=k.kind==='gamera'?.45:.32;
-      spawnRing(k.x,4,k.y,cfgOf(k).stompR+(k.kind==='gamera'?85:40),
-        k.kind==='gamera'?'#ff8a3c':'#ffb450',false);
-      dust(k.x,k.y,36,true,10);
-      burst(k.x,26,k.y,48,['#a1887f','#8d6e63','#d7ccc8','#ffb74d'],380,1.3,360);
-      SFX.stomp();shakeNear(k.x,k.y,15);
+      stompImpact(k);
     }else{
       if(k.roarCd>0)return;
       k.roarCd=cfgOf(k).specialCd;k.roarT=.85;
@@ -1232,3 +1223,4 @@ function netTick(dt){
     },60);
   }
 })();
+

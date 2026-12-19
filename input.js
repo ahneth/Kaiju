@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — input.js: keyboard, joystick, buttons */
+/* Kaiju Rampage 3D v1.5.1 — input.js: keyboard, joystick, buttons */
 "use strict";
 /* ============ INPUT ============ */
 const keys={};let joy={active:false,dx:0,dy:0,id:null};
@@ -57,3 +57,4 @@ bindHold('btnBeam',()=>{beamHeld=true;},()=>{beamHeld=false;});
   const end=e=>{if(e.pointerId===dragId)dragId=null;};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 })();
+

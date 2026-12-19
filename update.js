@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — update.js: per-frame update + scene sync */
+/* Kaiju Rampage 3D v1.5.1 — update.js: per-frame update + scene sync */
 "use strict";
 /* ============ UPDATE ============ */
 function tickActor(a,dt){
@@ -467,8 +467,8 @@ function updateHUD(){
   if(G.cpuBars)G.cpus.forEach((cpu,i)=>{
     const bar=G.cpuBars[i];if(!bar)return;
     bar.name.textContent=G.mp
-      ?(cfgOf(cpu).emoji+' '+(cpu.pname||'CPU')+' ⭐Lv'+cpu.level)
-      :(cfgOf(cpu).emoji+' '+(G.mode==='vs'?'CPU '+cfgOf(cpu).name+' ⭐Lv'+cpu.level:cfgOf(cpu).name.split(' ')[0]+' ⭐'+cpu.level));
+      ?(cfgOf(cpu).emoji+' '+(cpu.pname||'CPU')+' ⭐'+cpu.level)
+      :(cfgOf(cpu).emoji+' '+(G.mode==='vs'?'CPU '+cfgOf(cpu).name+' ⭐'+cpu.level:cfgOf(cpu).name.split(' ')[0]+' ⭐'+cpu.level));
     bar.name.style.color=cfgOf(cpu).color;
     bar.text.textContent=cpu.dead?"💥 KO'd":Math.ceil(cpu.hp)+buffText(cpu);
     const frac=clamp(cpu.hp/cpu.maxhp,0,1);
@@ -486,7 +486,7 @@ function updateHUD(){
       drawPie(document.getElementById('pieCanvas'),allActors());
       const leader=allActors().slice().sort((x,y)=>y.score-x.score)[0];
       document.getElementById('pieLegend').innerHTML=allActors().map(a=>
-        '<span style="color:'+cfgOf(a).color+'">'+cfgOf(a).emoji+' '+(G.mp?escHtml(a.pname||'CPU')+' ':'')+Math.round(a.score).toLocaleString()+
+        '<span style="color:'+cfgOf(a).color+'">'+cfgOf(a).emoji+' '+(G.mp?escHtml((a.pname||'CPU').length>11?(a.pname||'CPU').slice(0,10)+'…':(a.pname||'CPU'))+' ':'')+Math.round(a.score).toLocaleString()+
         (a===leader&&a.score>0?' 👑':'')+(a.dead?' 💥':'')+'</span>').join('<br>');
     }
   }
@@ -500,7 +500,7 @@ function updateHUD(){
 }
 
 
-/* ============ v1.5.0 END-OF-BATTLE CINEMATIC ============
+/* ============ v1.5.1 END-OF-BATTLE CINEMATIC ============
    Winner view: slow orbit/push-in while the winning kaiju roars,
    stomps, charges a beam/fireball, fires its special and roars again,
    really collapsing the buildings around it. Loser view: the local
@@ -538,28 +538,212 @@ function cineFaceTarget(cine,a,dt,rate){
   a.heading=angLerp(a.heading,want,dt*(rate||3.2));
   a.dirX=Math.sin(a.heading);a.dirY=Math.cos(a.heading);
 }
+
+/* Ground-level cameras need a clear street: score how much building
+   blocks the sight line, then pick the clearest pan arc / viewpoint. */
+function cineSightScore(x1,y1,h1,x2,y2,h2,clearX,clearY,clearR){
+  let score=0;
+  const dx=x2-x1,dy=y2-y1,len2=dx*dx+dy*dy||1;
+  for(const b of G.buildings){
+    if(!b.alive)continue;
+    if(clearR&&Math.hypot(b.x-clearX,b.y-clearY)<clearR&&!b.landmark)continue;
+    const u=clamp(((b.x-x1)*dx+(b.y-y1)*dy)/len2,0,1);
+    const px=x1+dx*u,py=y1+dy*u;
+    const d=Math.hypot(b.x-px,b.y-py);
+    const rad=b.landmark?240:125; /* landmark models sprawl far past their point */
+    if(d>rad)continue;
+    const sightH=lerp(h1,h2,u);
+    if(b.h>sightH-12)score+=(b.h-sightH+12)*(1-d/rad)*(u<.08?2.2:1);
+  }
+  if(sceneData&&sceneData.trees)for(const tr of sceneData.trees){
+    const u=clamp(((tr.x-x1)*dx+(tr.y-y1)*dy)/len2,0,1);
+    const d=Math.hypot(tr.x-(x1+dx*u),tr.y-(y1+dy*u));
+    if(d>72)continue;
+    const sightH=lerp(h1,h2,u),th=78*(tr.s||1);
+    if(th>sightH)score+=(th-sightH)*(1-d/72)*.85;
+  }
+  return score;
+}
+function cineCrowdScore(x,y){
+  let score=0;
+  for(const b of G.buildings){
+    if(!b.alive)continue;
+    const d=Math.hypot(b.x-x,b.y-y);
+    if(d<190)score+=(190-d)*4.2;
+    if(d<92)score+=(92-d)*11; /* never inside a wall */
+    if(b.landmark&&d<430)score+=(430-d)*6.5; /* tower/bridge models sprawl */
+  }
+  if(sceneData&&sceneData.trees)for(const tr of sceneData.trees){
+    const d=Math.hypot(tr.x-x,tr.y-y);
+    if(d<95)score+=(95-d)*3.4;
+    if(d<72)score+=(72-d)*15; /* never inside a canopy */
+  }
+  return score;
+}
+function cineAngDiff(a,b){
+  let d=(a-b)%(Math.PI*2);
+  if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;
+  return d;
+}
+/* Clearest ground-level pan arc around the victor: sight lines to the
+   victor and to where the losers will collapse behind it, sampled at
+   both ends of the pan, with a mild preference for seeing its face. */
+function cinePickOrbit(winner){
+  let best=winner.heading+Math.PI*.82,bestScore=1e18;
+  let landmarkPenalty=0;
+  for(const b of G.buildings){
+    if(!b.alive||!b.landmark)continue;
+    const d=Math.hypot(b.x-winner.x,b.y-winner.y);
+    if(d<760)landmarkPenalty+=(760-d)*4.2;
+  }
+  for(let i=0;i<72;i++){
+    const ang=i/72*Math.PI*2;
+    let score=landmarkPenalty+Math.pow(cineAngDiff(ang,winner.heading+.55),2)*240;
+    for(const off of[-.45,0,.45]){
+      const a=ang+off,r=500;
+      const px=winner.x+Math.sin(a)*r,py=winner.y+Math.cos(a)*r;
+      if(px<40||px>WORLD.w-40||py<40||py>WORLD.h-40){score+=2600;continue;}
+      const wgt=off===0?1:.55;
+      score+=wgt*cineSightScore(px,py,42,winner.x,winner.y,150,winner.x,winner.y,365);
+      score+=wgt*1.25*cineCrowdScore(px,py);
+      /* losers collapse on the far side: keep them visible too */
+      const bx=winner.x-Math.sin(a)*520,by=winner.y-Math.cos(a)*520;
+      score+=wgt*.32*cineSightScore(px,py,42,bx,by,95,winner.x,winner.y,365);
+    }
+    if(score<bestScore){bestScore=score;best=ang;}
+  }
+  return{ang:best,score:bestScore};
+}
+/* If the victor won in a corner/park where no ground-level angle can
+   see it, stage the ending nearer the city centre instead (a cut, like
+   the losers being arranged). Only moves when clearly better. */
+function cineStageWinner(winner){
+  const home={x:winner.x,y:winner.y};
+  const homePick=cinePickOrbit(winner);
+  let best={x:home.x,y:home.y,ang:homePick.ang,score:homePick.score};
+  const cands=[];
+  for(const f of[.3,.6,1])
+    cands.push({x:home.x+(WORLD.w/2-home.x)*f,y:home.y+(WORLD.h/2-home.y)*f});
+  for(const o of[[430,0],[-430,0],[0,430],[0,-430],[430,430],[-430,430],[430,-430],[-430,-430]])
+    cands.push({x:WORLD.w/2+o[0],y:WORLD.h/2+o[1]});
+  for(const c of cands){
+    c.x=clamp(c.x,560,WORLD.w-560);c.y=clamp(c.y,540,WORLD.h-540);
+    winner.x=c.x;winner.y=c.y;
+    const pick=cinePickOrbit(winner);
+    const moved=Math.hypot(c.x-home.x,c.y-home.y);
+    const score=pick.score+moved*.3;
+    if(score<best.score-150)best={x:c.x,y:c.y,ang:pick.ang,score:score};
+  }
+  winner.x=best.x;winner.y=best.y;
+  return best.ang;
+}
+/* Never let the ground camera sit inside a building or tree canopy:
+   lift just over the obstacle as the pan passes it. */
+function cineCamLift(px,py,ph){
+  let lift=ph;
+  for(const b of G.buildings){
+    if(!b.alive)continue;
+    const d=Math.hypot(b.x-px,b.y-py);
+    if(d<72)lift=Math.max(lift,Math.min(205,b.h+26));
+  }
+  if(sceneData&&sceneData.trees)for(const tr of sceneData.trees){
+    if(Math.hypot(tr.x-px,tr.y-py)<68)lift=Math.max(lift,104*(tr.s||1));
+  }
+  return lift;
+}
+/* Loser viewpoint: well back and well to the side, so your fallen
+   kaiju frames the shot instead of filling it, victor centred. */
+function cinePickLoserCam(loser,winner){
+  const dir={x:winner.x-loser.x,y:winner.y-loser.y};
+  const d=Math.hypot(dir.x,dir.y)||1;dir.x/=d;dir.y/=d;
+  const perp={x:-dir.y,y:dir.x};
+  let best={back:430,side:300},bestScore=1e18;
+  for(const back of[340,430,520,620])for(const sideMag of[360,300,240,170])for(const sign of[-1,1]){
+    const px=loser.x-dir.x*back+perp.x*sideMag*sign;
+    const py=loser.y-dir.y*back+perp.y*sideMag*sign;
+    if(px<36||px>WORLD.w-36||py<36||py>WORLD.h-36)continue;
+    let score=cineSightScore(px,py,36,winner.x,winner.y,150,winner.x,winner.y,365)
+      +.65*cineSightScore(px,py,36,loser.x,loser.y,85,loser.x,loser.y,155)
+      +cineCrowdScore(px,py)
+      +(back-340)*.07+(360-sideMag)*.05;
+    if(score<bestScore){bestScore=score;best={back:back,side:sideMag*sign};}
+  }
+  return best;
+}
+/* Nudge a collapse spot out of any building standing there. */
+function cineClearSpot(x,y){
+  let best={x:x,y:y},bestScore=1e18;
+  for(const r of[0,55,110,165])for(let i=0;i<(r?8:1);i++){
+    const a=i/8*Math.PI*2;
+    const px=clamp(x+Math.sin(a)*r,105,WORLD.w-105);
+    const py=clamp(y+Math.cos(a)*r,115,WORLD.h-85);
+    let score=r*1.25;
+    for(const b of G.buildings){
+      if(!b.alive)continue;
+      const d=Math.hypot(b.x-px,b.y-py);
+      if(d<80)score+=(80-d)*2.4;
+    }
+    if(score<bestScore){bestScore=score;best={x:px,y:py};}
+  }
+  return best;
+}
 function startEndCinematic(opts){
   if(!G||G.cine)return;
   opts=opts||{};
   const winner=opts.winner||null;
   const loser=opts.draw?null:(opts.loser||(!opts.won?G.kaiju:null));
   const losers=opts.draw?[]:allActors().filter(a=>a!==winner&&(winner||a===loser));
-  /* stage the victor in frame of the fallen kaiju */
+  /* Stage the ending: the victor stays where it won, and EVERY loser
+     is arranged in an arc behind it (local visual only in multiplayer)
+     so all of them sway, buckle and collapse slowly in frame, staggered.
+     The local loser takes the centre slot: from their greyed-out view
+     the camera sits behind them looking straight at the victor. */
+  const orbit0=winner?cineStageWinner(winner):G.kaiju.heading+Math.PI*.82;
+  let camPick=null;
   let stage=null,faceDir={x:Math.sin(G.kaiju.heading),y:Math.cos(G.kaiju.heading)};
-  if(loser&&winner&&loser!==winner){
-    let dx=winner.x-loser.x,dy=winner.y-loser.y,d=Math.hypot(dx,dy);
-    if(d<80){dx=Math.sin(winner.heading);dy=Math.cos(winner.heading);d=1;}
-    faceDir={x:dx/d,y:dy/d};
-    const wantD=d>900?560:Math.max(470,Math.min(d,640));
-    stage={x:clamp(loser.x+faceDir.x*wantD,90,WORLD.w-90),
-           y:clamp(loser.y+faceDir.y*wantD,110,WORLD.h-80)};
-  }else if(loser&&!winner){
+  if(winner){
+    stage={x:winner.x,y:winner.y};
+    faceDir={x:Math.sin(winner.heading),y:Math.cos(winner.heading)};
+    if(losers.length){
+      const camDir={x:Math.sin(orbit0),y:Math.cos(orbit0)};
+      const toCx=WORLD.w/2-winner.x,toCy=WORLD.h/2-winner.y;
+      const toCd=Math.hypot(toCx,toCy)||1;
+      let bx=-camDir.x*.68+toCx/toCd*.62,by=-camDir.y*.68+toCy/toCd*.62;
+      const bd=Math.hypot(bx,by)||1;bx/=bd;by/=bd;
+      const baseAng=Math.atan2(bx,by);
+      const slots=losers.length===1?[0]:losers.length===2?[-.42,.42]:[-.54,.14,.6];
+      const others=losers.filter(a=>a!==loser);
+      const slotOf=new Map();
+      if(loser&&losers.includes(loser)){
+        slotOf.set(loser,losers.length===3?.14:slots[0]);
+        const rest=slots.filter(v=>v!==slotOf.get(loser));
+        others.forEach((a,i)=>slotOf.set(a,rest[i]));
+      }else losers.forEach((a,i)=>slotOf.set(a,slots[i]));
+      let delayN=0;
+      for(const a of losers){
+        const off=slotOf.get(a)||0;
+        const dist=475+Math.abs(off)*55;
+        const spot=cineClearSpot(
+          clamp(winner.x+Math.sin(baseAng+off)*dist,105,WORLD.w-105),
+          clamp(winner.y+Math.cos(baseAng+off)*dist,115,WORLD.h-85));
+        a.x=spot.x;a.y=spot.y;
+        a.heading=Math.atan2(winner.x-a.x,winner.y-a.y);
+        a.dirX=Math.sin(a.heading);a.dirY=Math.cos(a.heading);
+        a.alt=0;a.jetT=0;a.lift=null;
+        a.cineDelay=(a===loser)?0:(loser?.5:0)+delayN*.55;
+        if(a!==loser)delayN++;
+      }
+    }
+    if(loser&&loser!==winner){
+      const dx=winner.x-loser.x,dy=winner.y-loser.y,d=Math.hypot(dx,dy)||1;
+      faceDir={x:dx/d,y:dy/d};
+      camPick=cinePickLoserCam(loser,winner);
+    }
+  }else if(loser){
     const lm=nearestOf(G.buildings,loser,b=>b.landmark);
     if(lm&&lm.d>60)faceDir={x:(lm.o.x-loser.x)/lm.d,y:(lm.o.y-loser.y)/lm.d};
     stage={x:loser.x+faceDir.x*520,y:loser.y+faceDir.y*520};
-  }else if(winner){
-    stage={x:winner.x,y:winner.y};
-    faceDir={x:Math.sin(winner.heading),y:Math.cos(winner.heading)};
+    loser.cineDelay=0;
   }
   for(const a of allActors()){
     a.moving=false;a.beamOn=false;a.beams=[];cancelCharge(a,false);
@@ -572,11 +756,31 @@ function startEndCinematic(opts){
     winner.stunT=0;winner.dizzyT=0;
   }
   for(const a of losers){
-    a.cineFall=Math.max(a.cineFall||0,a.dead?a.fallT:0);
+    /* everyone collapses slowly in the cinematic, even if they were
+       already KO'd during the battle */
+    a.cineFall=0;
     a.cineFallDir=Math.random()<.5?-1:1;
-    a.cineLanded=a.cineFall>=.86;a.cineStarT=rnd(.4,1.1);
+    a.cineLanded=false;a.cineStarT=rnd(.4,1.1);
     a.roarT=0;
   }
+  /* The victor stands in a smashed arena: buildings around it (and
+     around each fallen loser) are already rubble, so the ground-level
+     camera can actually see the performance. Visual only, no score. */
+  const clearArena=(cx,cy,r)=>{
+    for(const b of G.buildings){
+      if(!b.alive||b.landmark)continue;
+      if(Math.hypot(b.x-cx,b.y-cy)>r)continue;
+      b.alive=false;b.hp=0;b.deadT=1;b.burnT=2.6;b.fire=0;
+      if(b.group)b.group.visible=false;
+      if(b.rubble)b.rubble.visible=true;
+      if(b.label)b.label.visible=false;
+      if(b.hpBar)b.hpBar.visible=false;
+    }
+  };
+  if(winner){
+    clearArena(winner.x,winner.y,365);
+    for(const a of losers)clearArena(a.x,a.y,155);
+  }else if(loser)clearArena(loser.x,loser.y,300);
   /* clear stray army projectiles; the army stops attacking and flees */
   for(const p of G.projs)if(p.mesh)scene.remove(p.mesh);
   G.projs.length=0;G.beams=[];
@@ -584,7 +788,7 @@ function startEndCinematic(opts){
   G.cine={active:true,phase:'play',t:0,dur:dur,won:!!opts.won,draw:!!opts.draw,
     winner:winner,loser:loser,losers:losers,stage:stage,faceDir:faceDir,
     onScore:opts.onScore||null,actionIdx:0,ambientT:3.6,ambientFlip:false,
-    orbit0:(winner?winner.heading:G.kaiju.heading)+Math.PI*.82,
+    orbit0:orbit0,camPick:camPick,
     look:new THREE.Vector3(G.kaiju.x-WORLD.w/2,110,G.kaiju.y-WORLD.h/2),
     jetCenter:null,fanfare:false};
   const fx=document.getElementById('cineFx');
@@ -651,13 +855,14 @@ function skipCinematic(){
   if(fx)fx.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();skipCinematic();});
 })();
 function cineCollapseUpdate(cine,dt){
+  const ts=7.3/Math.max(4,cine.dur); /* reduced-motion cut still finishes */
   for(const a of cine.losers){
-    const start=a.dead?Math.max(a.fallT,a.cineFall||0):(a.cineFall||0);
-    let p=start;
+    let p=0;
     if(cine.phase==='play'){
-      const t=cine.t;
-      if(t<.65)p=Math.max(start,.1*(t/.65));           /* sway, knees buckle */
-      else if(t<3.15){const u=(t-.65)/2.5;p=Math.max(start,.1+.9*u*u);} /* slow topple */
+      const lt=(cine.t-(a.cineDelay||0))*ts;
+      if(lt<=0)p=0;
+      else if(lt<.8)p=.12*(lt/.8);                        /* sway, knees buckle */
+      else if(lt<3.9){const u=(lt-.8)/3.1;p=.12+.88*(u*u*(3-2*u));} /* slow topple */
       else p=1;
     }else p=1;
     a.cineFall=clamp(p,0,1);
@@ -665,10 +870,7 @@ function cineCollapseUpdate(cine,dt){
     a.dizzyT=a.cineFall>.55?.6:a.dizzyT;
     if(a.cineFall>=.86&&!a.cineLanded){
       a.cineLanded=true;
-      dust(a.x,a.y,54,true,16);
-      burst(a.x,34,a.y,42,['#a1887f','#8d6e63','#d7ccc8'],340,1.2,260);
-      spawnRing(a.x,4,a.y,250,'#c9beb2',false);
-      addShake(11);SFX.stomp();setTimeout(()=>SFX.crumble(),110);
+      stompImpact(a,1.12); /* ground shake, shockwaves, debris, crack */
       floater(a.x,300,a.y,'💫💫','#ffe082',30);
     }
     if(a.cineFall>=.9){
@@ -832,40 +1034,53 @@ function cinematicCamera(dt,t){
   const u=clamp(cine.t/Math.max(1,cine.dur),0,1);
   let cx,cy,px,py,ph,lx,ly,lh;
   if(cine.loser&&!cine.won){
+    /* Greyed-out loser view: human height beside your fallen kaiju,
+       looking up the street toward the victor performing its moves,
+       the other losers collapsing around it. */
     const L=cine.loser,dir=cine.faceDir;
     const perp={x:-dir.y,y:dir.x};
-    const back=lerp(portrait?520:470,portrait?430:390,u);
-    const side=lerp(245,125,u)*(REDUCED?.55:1);
+    const pick=cine.camPick||{back:430,side:300};
+    const back=lerp(pick.back,pick.back-78,u);
+    const side=lerp(pick.side,pick.side*.64,u)*(REDUCED?.7:1);
     cx=L.x;cy=L.y;
     px=L.x-dir.x*back+perp.x*side;
     py=L.y-dir.y*back+perp.y*side;
-    ph=lerp(158,248,u);
-    lx=L.x+dir.x*(cine.winner?305:430);
-    ly=L.y+dir.y*(cine.winner?305:430);
-    lh=112;
+    ph=lerp(34,60,u)+(cine.phase==='score'?8:0);
+    if(cine.winner){ /* victor off-centre, your fallen kaiju at the frame edge */
+      const sgn=pick.side<0?-1:1;
+      lx=cine.winner.x-perp.x*sgn*150;ly=cine.winner.y-perp.y*sgn*150;lh=146;}
+    else{lx=L.x+dir.x*520;ly=L.y+dir.y*520;lh=118;}
   }else{
+    /* Victor view: ground level, like tiny humans looking UP at the
+       kaiju towering over the street while it does all its moves.
+       Slow pan around at human height; losers collapse behind it. */
     const w=cine.winner||G.kaiju;
     cx=w.x;cy=w.y;
-    const ang=cine.orbit0+cine.t*(REDUCED?.13:.3);
-    const radius=lerp(portrait?790:660,portrait?600:515,u)
-      +(cine.phase==='score'?Math.sin(cine.t*.35)*36:0);
+    /* slow pan across the clear arc picked at the start */
+    const pan=lerp(-.45,.45,u)*(REDUCED?.5:1)
+      +(cine.phase==='score'?Math.sin((cine.t-cine.dur)*.25)*.16:0);
+    const ang=cine.orbit0+pan;
+    const radius=lerp(portrait?552:522,portrait?492:465,u)
+      +(cine.phase==='score'?Math.sin(cine.t*.35)*26:0);
     px=w.x+Math.sin(ang)*radius;
     py=w.y+Math.cos(ang)*radius;
-    ph=lerp(228,338,u);
-    lx=w.x+Math.sin(w.heading)*42;
-    ly=w.y+Math.cos(w.heading)*42;
-    lh=126;
+    ph=lerp(30,50,u)+(cine.phase==='score'?Math.sin(cine.t*.3)*5+4:0);
+    lx=w.x+Math.sin(w.heading)*34;
+    ly=w.y+Math.cos(w.heading)*34;
+    lh=152;
   }
+  px=clamp(px,26,WORLD.w-26);py=clamp(py,26,WORLD.h-26);
+  ph=cineCamLift(px,py,ph);
   _v1.set(px-WORLD.w/2,ph,py-WORLD.h/2);
-  camPos.lerp(_v1,Math.min(1,dt*2.35));
+  camPos.lerp(_v1,Math.min(1,dt*3.1));
   camera.position.copy(camPos);
   if(G.shake>0){
     camera.position.x+=rnd(-G.shake,G.shake)*.5;
-    camera.position.y+=rnd(-G.shake,G.shake)*.36;
+    camera.position.y+=rnd(-G.shake,G.shake)*.42;
     camera.position.z+=rnd(-G.shake,G.shake)*.5;
   }
   _v2.set(lx-WORLD.w/2,lh,ly-WORLD.h/2);
-  cine.look.lerp(_v2,Math.min(1,dt*2.8));
+  cine.look.lerp(_v2,Math.min(1,dt*3));
   camera.lookAt(cine.look);
   sun.position.set(cx-WORLD.w/2+820,1250,cy-WORLD.h/2+430);
   sun.target.position.set(cx-WORLD.w/2,0,cy-WORLD.h/2);
@@ -876,7 +1091,9 @@ function cinematicCamera(dt,t){
 function syncActor(a,t){
   if(!a.model)return;
   const g=a.model.group;
-  const fall=clamp(Math.max(a.dead?a.fallT:0,a.cineFall||0),0,1);
+  const fall=(G.cine&&G.cine.active&&a!==G.cine.winner)
+    ?clamp(a.cineFall||0,0,1)
+    :clamp(Math.max(a.dead?a.fallT:0,a.cineFall||0),0,1);
   const down=fall>.86;
   g.position.set(a.x-WORLD.w/2,(a.alt||0)+fall*24,a.y-WORLD.h/2);
   g.rotation.y=a.heading+(a.lift?t*6.5:0);
@@ -1035,3 +1252,4 @@ function syncScene(dt){
   updateRings(dt);
   renderer.render(scene,camera);
 }
+

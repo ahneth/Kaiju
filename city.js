@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — city.js: city textures + labels */
+/* Kaiju Rampage 3D v1.5.1 — city.js: city textures + labels */
 "use strict";
 /* ============ CITY SCENE ============ */
 let worldGroup=null,sceneAnims=[],kaijuModel=null,previewPos=null;
@@ -171,3 +171,4 @@ function signTexture(txt,bg){
   g.beginPath();g.roundRect(24,126,80,13,6);g.fill();
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
+

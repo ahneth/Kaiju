@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — data.js: kaiju + city map data */
+/* Kaiju Rampage 3D v1.5.1 — data.js: kaiju + city map data */
 "use strict";
 /* ============ DATA ============ */
 const KAIJU={
@@ -330,3 +330,4 @@ function buildWorldData(cityKey){
   }
   return{buildings,trees};
 }
+

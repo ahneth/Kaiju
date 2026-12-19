@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — style.css */
+/* Kaiju Rampage 3D v1.5.1 — style.css */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#14102e;font-family:"Baloo 2","Comic Sans MS",ui-rounded,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
 button{font-family:inherit;cursor:pointer;min-height:44px}
@@ -438,7 +438,7 @@ kbd{background:#fff;color:#333;border-radius:5px;padding:0 6px;font-family:inher
   .mp-chip{min-height:44px}
 }
 
-/* ===== v1.5.0: dramatic victory/defeat cinematic + translucent scoreboard =====
+/* ===== v1.5.1: dramatic victory/defeat cinematic + translucent scoreboard =====
    The 3D scene keeps animating behind everything here: letterbox bars and
    a big banner during the cinematic, then a frosted-glass scoreboard that
    the rampage stays visible through. */
@@ -516,7 +516,7 @@ body.cine-victory #vignette{background:radial-gradient(ellipse at center,transpa
   #overMenu:not(.hidden){animation:none}
 }
 
-/* ===== v1.5.0: animated startup / title screen ===== */
+/* ===== v1.5.1: animated startup / title screen ===== */
 #startup{position:fixed;inset:0;z-index:30;cursor:pointer;overflow:hidden;
   background:linear-gradient(180deg,rgba(20,12,48,.42) 0%,rgba(20,12,48,0) 34%,
     rgba(20,12,48,0) 58%,rgba(12,7,34,.62) 100%);
@@ -547,3 +547,60 @@ body.cine-victory #vignette{background:radial-gradient(ellipse at center,transpa
   #startupTap{bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
 @media(prefers-reduced-motion:reduce){#startupTap{animation:none;opacity:1}}
+
+/* ===== v1.5.1: HUD rows that cannot overlap, transparent scoreboard,
+   grey defeat, ground-level victor/loser cameras =====
+   The timer used to be absolutely positioned at a fixed top, so in a
+   4-player Royale (taller pie panel) it landed on the middle opponent
+   HP bar. Now every HUD piece lives in the topbar flow in fixed rows:
+   player panel + buttons, pie panel + timer, opponent HP bars. */
+#topbar{align-items:flex-start}
+#hpwrap{order:1}
+#scorebox{order:2}
+#pieBox{order:3;margin-left:auto}
+#timerPill{order:4;position:static;transform:none;align-self:center;flex:none;
+  font-size:22px;line-height:1.25;padding:3px 16px}
+#timerPill.urgent{animation:tpulse2 .5s infinite alternate}
+@keyframes tpulse2{from{transform:scale(1)}to{transform:scale(1.09)}}
+#muteBtn{order:5}
+#pauseBtn{order:6}
+#battleBars{order:7}
+#hpname{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#hptext,.kbar .kt{flex:none}
+.kbar .kn{min-width:0}
+#pieLegend{overflow:hidden}
+#pingPill{top:auto;bottom:calc(188px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));right:12px}
+#chargeHint{bottom:calc(226px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(max-width:760px){
+  #topbar{gap:5px;padding:8px}
+  #topbar #hpwrap{order:1;flex:1 1 118px;min-width:0}
+  #scorebox{order:2}
+  #muteBtn{order:3}
+  #pauseBtn{order:4}
+  #pieBox{order:5;flex:1 1 auto;min-width:0;margin-left:0;padding:4px 8px 5px}
+  #pieCanvas{width:46px;height:46px}
+  #pieLegend{font-size:10px;line-height:1.38}
+  #timerPill{order:6;font-size:21px;padding:3px 14px}
+  #battleBars{order:7}
+  .iconbtn{width:38px;height:38px;font-size:16px;flex:none}
+}
+/* final scoreboard: near-clear glass, scene clearly visible through it */
+#overMenu{background:radial-gradient(ellipse at center,rgba(10,6,28,.03) 0%,rgba(10,6,28,.2) 100%)}
+#overMenu .score-card{
+  background:linear-gradient(180deg,rgba(58,37,102,.16),rgba(28,17,58,.1));
+  border-color:rgba(255,210,63,.65);
+  backdrop-filter:blur(2px) saturate(1.12);-webkit-backdrop-filter:blur(2px) saturate(1.12);
+  box-shadow:0 18px 44px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16)}
+#overMenu .score-card h2{text-shadow:0 3px 0 #e65100,0 2px 4px rgba(0,0,0,.95),0 0 18px rgba(0,0,0,.8)}
+#overMenu .score-card p{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.98),0 0 14px rgba(0,0,0,.9)}
+#overMenu .stats .v{text-shadow:0 2px 4px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.85)}
+#overMenu .stats .k{color:#e6deff;text-shadow:0 1px 4px rgba(0,0,0,.95)}
+.srow{background:rgba(10,6,30,.16);border-color:rgba(255,255,255,.22);
+  text-shadow:0 1px 3px rgba(0,0,0,.98),0 0 12px rgba(0,0,0,.9)}
+.srow.winner-row{background:linear-gradient(90deg,rgba(255,210,63,.3),rgba(255,143,0,.14))}
+#overMenu .mbtn{background:linear-gradient(180deg,rgba(126,87,194,.95),rgba(81,45,168,.95))}
+#overMenu .mbtn.primary{background:linear-gradient(180deg,rgba(255,112,67,.97),rgba(229,57,53,.97))}
+/* loser screen: properly greyed out */
+body.cine-defeat #gl{filter:saturate(.07) contrast(1.08) brightness(.72)}
+body.cine-defeat #vignette{background:radial-gradient(ellipse at center,transparent 30%,rgba(4,4,10,.84) 100%)!important}
+#cineFx.defeat #cineTitle{color:#eceff1;text-shadow:0 4px 0 #455a64,0 10px 34px rgba(0,0,0,.9)}

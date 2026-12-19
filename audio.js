@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — audio.js: synthesized kaiju roars, SFX + theme BGM */
+/* Kaiju Rampage 3D v1.5.1 — audio.js: synthesized kaiju roars, SFX + theme BGM */
 "use strict";
 /* ============ AUDIO: rich synthesized roars, SFX + theme BGM ============
    No recordings and no 8-bit beeps: every voice is layered WebAudio
@@ -169,7 +169,7 @@ function tone(f0,f1,dur,type,vol,when,dest){
 function noise(dur,vol,fType,f0,f1,when){
   noiseVoice({dur:dur,vol:vol,filter:fType||'lowpass',ff0:f0||800,ff1:f1||120,when:when||0});
 }
-/* ---- the four roars (v1.5.0 refinement) ----
+/* ---- the four roars (v1.5.1 refinement) ----
    Each cry is a small vocal tract, not a beep: a pitch contour with
    vibrato/roughness, parallel formant resonances that glide as the
    "mouth" opens and closes, breath noise in and out, throat-rumble
@@ -368,11 +368,16 @@ const SFX={
     }catch(e){}
     SFX.roar(kind,vol,{dist:dist,pan:pan});
   },
-  stomp(){ /* taiko-like footfall: pitched skin thump + ground noise */
-    voice({type:'sine',pts:[[0,104],[.3,38]],dur:.48,vol:.95,ff0:420,ff1:120,atk:.006});
-    voice({type:'triangle',pts:[[0,156],[.2,62]],dur:.3,vol:.35,ff0:700,ff1:240,atk:.005});
-    noiseVoice({dur:.42,vol:.5,filter:'lowpass',ff0:640,ff1:70,atk:.006});
-    noiseVoice({dur:.16,vol:.16,filter:'bandpass',ff0:1500,ff1:700,q:1.4,atk:.004});
+  stomp(power){ /* deep ground thump: sub drop + skin hit + debris crackle.
+       power ~0.5 = a walking footstep, 1 = STOMP, 1.28 = Gamera belly-flop */
+    const p=power==null?.5:clamp(power,0,1.4);
+    voice({type:'sine',pts:[[0,112],[.34,34]],dur:.55,vol:.95*p,ff0:420,ff1:110,atk:.006});
+    if(p>.68)voice({type:'sine',pts:[[0,62],[.62,24]],dur:.78,vol:.9*p,ff0:220,ff1:70,atk:.008,verb:.22}); /* sub */
+    voice({type:'triangle',pts:[[0,164],[.2,58]],dur:.32,vol:.36*p,ff0:720,ff1:230,atk:.005});
+    noiseVoice({dur:.46,vol:.52*p,filter:'lowpass',ff0:680,ff1:64,atk:.006,verb:p>.68?.3:0});
+    noiseVoice({dur:.16,vol:.17*p,filter:'bandpass',ff0:1500,ff1:680,q:1.4,atk:.004});
+    if(p>.68)for(let i=0;i<4;i++)noiseVoice({dur:.24,vol:.13*p,when:.05+i*.09+Math.random()*.05,
+      filter:'bandpass',ff0:760-i*130,ff1:190,q:1.7,rate:.85}); /* debris chunks landing */
   },
   boom(big){
     duckBGM(.45,big?1.1:.7);
@@ -652,3 +657,4 @@ function startBGM(kind){
   bgmTimer=setInterval(bgmSchedule,55);
 }
 function stopBGM(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}}
+

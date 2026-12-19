@@ -1,4 +1,4 @@
-KAIJU RAMPAGE 3D v1.5.0 — MULTIPLAYER README
+KAIJU RAMPAGE 3D v1.5.1 — MULTIPLAYER README
 ============================================
 
 HOW TO PLAY WITH FRIENDS
@@ -21,8 +21,8 @@ Good news: multiplayer needs NO extra server from you.
 
 1. Upload ALL the files in this zip to your web host,
    flat, in one folder, exactly like previous versions
-   (overwrite the old files). New files this version:
-   peerjs.min.js, net.js and this readme.
+   (overwrite the old files). Same 29 filenames as the
+   previous release — no new files, nothing to delete.
 2. The site must be served over HTTPS (GitHub Pages,
    Netlify, Cloudflare Pages etc. all do this for free).
    Browsers only allow WebRTC on secure pages.

@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — world.js: boats + building the 3D city scene */
+/* Kaiju Rampage 3D v1.5.1 — world.js: boats + building the 3D city scene */
 "use strict";
 function buildBoat(x,y,s,hull,sail){
   const g=new THREE.Group();
@@ -196,3 +196,4 @@ function buildScene(cityKey,kaijuKey,seed){
   seededRng=null;
   return data;
 }
+

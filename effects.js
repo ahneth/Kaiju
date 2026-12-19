@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — effects.js: particles, beams, explosions */
+/* Kaiju Rampage 3D v1.5.1 — effects.js: particles, beams, explosions */
 "use strict";
 /* ============ PARTICLES / FLOATERS / BEAMS ============ */
 const PMAX=2800;
@@ -163,7 +163,7 @@ function spawnRing(x,h,z,max,color,sphere,delay){
         depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
     mesh.position.set(x-WORLD.w/2,h,z-WORLD.h/2);
   }else{
-    mesh=new THREE.Mesh(new THREE.RingGeometry(.82,1,44),
+    mesh=new THREE.Mesh(new THREE.RingGeometry(.73,1,48),
       new THREE.MeshBasicMaterial({color:new THREE.Color(color),transparent:true,opacity:.8,
         depthWrite:false,side:THREE.DoubleSide}));
     mesh.rotation.x=-Math.PI/2;
@@ -196,6 +196,7 @@ function scheduleBoom(delay,x,h,z,scale){
   if(G)G.pendingBooms.push({t:delay,x,h,z,scale:scale||1});
 }
 function updateRings(dt){
+  updateStompFx(dt);
   for(let i=flashes.length-1;i>=0;i--){
     const f=flashes[i];f.t+=dt;
     const u=f.t/f.life,sc=f.max*(.35+u*1.15);
@@ -208,9 +209,127 @@ function updateRings(dt){
     if(r.delay>0){r.delay-=dt;r.mesh.visible=r.delay<=0;continue;}
     r.r=lerp(r.r,r.max,dt*6.5);
     r.mesh.scale.set(r.r,r.sphere?r.r*.82:r.r,r.r);
-    r.mesh.material.opacity=clamp(1-r.r/r.max,0,1)*(r.sphere?.38:.8);
+    r.mesh.material.opacity=clamp(1-r.r/r.max,0,1)*(r.sphere?.38:.95);
     if(r.r>r.max-5){scene.remove(r.mesh);r.mesh.geometry.dispose();r.mesh.material.dispose();rings.splice(i,1);}
   }
+}
+
+/* ===== v1.5.1 stomp impact: layered shockwave rings, ground-hugging
+   dust, flying debris chunks and a cracked-ground decal ===== */
+const debris=[],cracks=[];
+const DEBRIS_COLORS=['#8d6e63','#a1887f','#6d4c41','#b0a49a','#795548'];
+let crackTex=null;
+function makeCrackTex(){
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const g=c.getContext('2d');
+  const grad=g.createRadialGradient(128,128,4,128,128,74);
+  grad.addColorStop(0,'rgba(24,16,12,.55)');grad.addColorStop(1,'rgba(24,16,12,0)');
+  g.fillStyle=grad;g.beginPath();g.arc(128,128,74,0,7);g.fill();
+  g.lineCap='round';
+  for(let i=0;i<11;i++){ /* jagged radial cracks with a branch or two */
+    let ang=i/11*Math.PI*2+rnd(-.16,.16),x=128,y=128,r=6;
+    const segs=irnd(4,6);
+    for(let j=0;j<segs;j++){
+      const step=rnd(16,30),nx=x+Math.cos(ang)*step,ny=y+Math.sin(ang)*step;
+      g.strokeStyle='rgba(26,18,14,'+(.92-j*.13)+')';
+      g.lineWidth=Math.max(1.2,5.2-j*1.05);
+      g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.stroke();
+      if(j===2&&Math.random()<.7){ /* branch */
+        const ba=ang+rnd(.5,.9)*(Math.random()<.5?-1:1);
+        g.lineWidth=2;g.beginPath();g.moveTo(nx,ny);
+        g.lineTo(nx+Math.cos(ba)*rnd(20,38),ny+Math.sin(ba)*rnd(20,38));g.stroke();
+      }
+      x=nx;y=ny;r+=step;ang+=rnd(-.24,.24);
+      if(r>122)break;
+    }
+  }
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+function spawnCrack(x,z,radius){
+  if(!crackTex)crackTex=makeCrackTex();
+  while(cracks.length>=10){const old=cracks.shift();scene.remove(old.mesh);old.mesh.material.dispose();}
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+    new THREE.MeshBasicMaterial({map:crackTex,transparent:true,opacity:.9,depthWrite:false}));
+  mesh.rotation.set(-Math.PI/2,0,rnd(0,Math.PI*2));
+  mesh.position.set(x-WORLD.w/2,3.2,z-WORLD.h/2);
+  mesh.scale.set(radius*2.15,radius*2.15,1);
+  mesh.renderOrder=1;
+  scene.add(mesh);
+  cracks.push({mesh,t:0,life:3.1});
+}
+function spawnDebris(x,z,n,scale){
+  for(let i=0;i<n;i++){
+    while(debris.length>=90){const old=debris.shift();scene.remove(old.mesh);}
+    const mesh=new THREE.Mesh(BOX,mat(DEBRIS_COLORS[irnd(0,DEBRIS_COLORS.length-1)],.9));
+    const sz=rnd(5,14)*(scale||1);
+    mesh.scale.set(sz*rnd(.7,1.5),sz*rnd(.55,1),sz*rnd(.7,1.4));
+    mesh.castShadow=false;mesh.receiveShadow=false;
+    const ang=rnd(0,Math.PI*2),rr=rnd(24,88)*(scale||1);
+    mesh.position.set(x+Math.cos(ang)*rr-WORLD.w/2,rnd(8,30),z+Math.sin(ang)*rr-WORLD.h/2);
+    mesh.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));
+    scene.add(mesh);
+    const sp=rnd(150,430)*(scale||1);
+    debris.push({mesh,x:x+Math.cos(ang)*rr,h:mesh.position.y,z:z+Math.sin(ang)*rr,
+      vx:Math.cos(ang)*sp,vh:rnd(240,520)*(scale||1),vz:Math.sin(ang)*sp,
+      rx:rnd(-7,7),ry:rnd(-7,7),rz:rnd(-7,7),t:0,life:rnd(1.15,1.7),bounced:false});
+  }
+}
+function updateStompFx(dt){
+  for(let i=debris.length-1;i>=0;i--){
+    const d=debris[i];d.t+=dt;
+    if(d.t>=d.life){scene.remove(d.mesh);debris.splice(i,1);continue;}
+    d.vh-=760*dt;
+    d.x+=d.vx*dt;d.h+=d.vh*dt;d.z+=d.vz*dt;
+    if(d.h<7){d.h=7;
+      if(!d.bounced&&d.vh<-120){d.vh*=-.34;d.vx*=.62;d.vz*=.62;d.bounced=true;}
+      else{d.vh=0;d.vx*=.8;d.vz*=.8;d.rx*=.7;d.ry*=.7;d.rz*=.7;}}
+    d.mesh.position.set(d.x-WORLD.w/2,d.h,d.z-WORLD.h/2);
+    d.mesh.rotation.x+=d.rx*dt;d.mesh.rotation.y+=d.ry*dt;d.mesh.rotation.z+=d.rz*dt;
+    const fade=clamp((d.life-d.t)/.35,0,1);
+    if(fade<1)d.mesh.scale.multiplyScalar(.92);
+  }
+  for(let i=cracks.length-1;i>=0;i--){
+    const c=cracks[i];c.t+=dt;
+    c.mesh.material.opacity=.9*clamp(1-c.t/c.life,0,1);
+    if(c.t>=c.life){scene.remove(c.mesh);c.mesh.geometry.dispose();c.mesh.material.dispose();cracks.splice(i,1);}
+  }
+}
+function clearStompFx(){
+  for(const d of debris)scene.remove(d.mesh);debris.length=0;
+  for(const c of cracks){scene.remove(c.mesh);c.mesh.geometry.dispose();c.mesh.material.dispose();}
+  cracks.length=0;
+}
+/* One shared stomp impact for gameplay, cinematic, startup and remote
+   multiplayer stomps. Shake and sound scale with distance from the
+   local kaiju; Gamera's belly-flop is the biggest. */
+function stompImpact(a,scale){
+  if(!a)return;
+  const cfg=KAIJU[a.kind]||{stompR:150};
+  const big=a.kind==='gamera',s=scale||1;
+  const R=(cfg.stompR+(big?98:58))*s;
+  spawnRing(a.x,4,a.y,R,big?'#ff8a3c':'#ffb450',false);
+  spawnRing(a.x,4,a.y,R*1.4,'#ffe0b2',false,.13);
+  spawnRing(a.x,4,a.y,R*1.82,'#ffffff',false,.27);
+  spawnCrack(a.x,a.y,R*1.02);
+  spawnFlash(a.x,32,a.y,(big?305:238)*s,'#ffb74d');
+  dust(a.x,a.y,Math.round((big?58:40)*s),true,10);
+  burst(a.x,26,a.y,Math.round((big?56:44)*s),
+    ['#a1887f','#8d6e63','#d7ccc8','#ffb74d'],405,1.3,385);
+  const n=big?46:34; /* dust shockwave hugging the ground */
+  for(let i=0;i<n;i++){
+    const ang=i/n*Math.PI*2+rnd(-.06,.06),sp=rnd(300,565)*s;
+    spawnP(a.x+Math.cos(ang)*52*s,rnd(6,34),a.y+Math.sin(ang)*52*s,
+      Math.cos(ang)*sp,rnd(16,92),Math.sin(ang)*sp,rnd(.5,1),
+      ['#d7ccc8','#c9beb2','#ffb74d'][irnd(0,2)],185,false);
+  }
+  spawnDebris(a.x,a.y,big?30:22,s);
+  fireP(a.x,22,a.y,big?14:9);
+  const d=(G&&G.kaiju)?Math.hypot(a.x-G.kaiju.x,a.y-G.kaiju.y):0;
+  const vol=clamp(1-d/1500,.14,1);
+  if(G)shakeNear(a.x,a.y,(big?20:16)*s);
+  SFX.stomp((big?1.28:1.05)*s*vol);
+  if(vol>.34)setTimeout(()=>SFX.crumble(),95);
 }
 /* projectile meshes */
 function buildProjectileMesh(p){
@@ -246,3 +365,4 @@ function buildProjectileMesh(p){
   }
   scene.add(g);p.mesh=g;
 }
+

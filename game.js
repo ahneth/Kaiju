@@ -1,4 +1,4 @@
-/* Kaiju Rampage 3D v1.5.0 — game.js: game state, battle modes, damage, attacks, CPU AI, army waves */
+/* Kaiju Rampage 3D v1.5.1 — game.js: game state, battle modes, damage, attacks, CPU AI, army waves */
 "use strict";
 /* ============ GAME STATE ============ */
 /* Modes: 'city' = City Destruction (solo, smash 80%),
@@ -207,6 +207,7 @@ function newGame(reuseScene,mpCfg){
   parts.length=0;
   for(const f of floaters){scene.remove(f.sp);}floaters.length=0;
   for(const r of rings){scene.remove(r.mesh);}rings.length=0;
+  clearStompFx();
   /* Battle modes: kaiju start far apart at opposite corners of the map
      (player NW, CPU SE, second CPU NE in Battle Royale), facing the
      city centre, with 10x HP. City Destruction keeps its usual spawn. */
@@ -309,7 +310,7 @@ function newGame(reuseScene,mpCfg){
   document.getElementById('timerPill').classList.toggle('hidden',mode!=='royale');
   document.getElementById('timerPill').classList.remove('urgent');
   const obj=document.getElementById('objective');
-  obj.style.top=mode==='royale'?'238px':'76px';
+  obj.style.top=mode==='city'?'96px':'160px'; /* below the HUD rows, never on a bar */
   if(mode==='city'){
     obj.textContent='Smash 80% of the city to win — drag to look around!';
     showBanner('SMASH '+city.name+'! 💥');
@@ -582,11 +583,7 @@ function doStomp(a){
   const cfg=cfgOf(a);
   a.stompCd=.85;a.stompT=a.kind==='gamera'?.45:.32;
   if(typeof netEvent==='function')netEvent({k:'stomp',slot:a.slot,x:Math.round(a.x),y:Math.round(a.y)});
-  shakeNear(a.x,a.y,15);SFX.stomp();setTimeout(()=>SFX.crumble(),90);
-  spawnRing(a.x,4,a.y,cfg.stompR+(a.kind==='gamera'?85:40),a.kind==='gamera'?'#ff8a3c':'#ffb450',false);
-  dust(a.x,a.y,a.kind==='gamera'?52:36,true,10);
-  burst(a.x,26,a.y,48,['#a1887f','#8d6e63','#d7ccc8','#ffb74d'],380,1.3,360);
-  fireP(a.x,22,a.y,10);
+  stompImpact(a);
   for(const b of G.buildings)if(b.alive&&dist2(b.x,b.y,a.x,a.y)<Math.pow(cfg.stompR+b.w*.4,2))
     damageBuilding(b,cfg.stompDmg,b.x,b.h*.3,b.y,a);
   for(const e of G.enemies)if(!e.dead&&e.kind==='tank'&&dist2(e.x,e.y,a.x,a.y)<cfg.stompR*cfg.stompR)
@@ -1190,3 +1187,4 @@ function spawnJet(tgt){
   SFX.jet();
   if(tgt.isPlayer)floater(tgt.x,330,tgt.y,'✈️ Jet incoming!','#ff8a80',20);
 }
+
